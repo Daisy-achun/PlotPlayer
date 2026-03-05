@@ -1,0 +1,388 @@
+//
+//  StoryStore.swift
+//  PlotPlayer
+//
+//  全局故事状态与持久化（对应 StoryContext + localStorage）
+//
+
+import Foundation
+import SwiftUI
+
+@Observable
+final class StoryStore {
+    private let authManager: AuthManager
+    private(set) var state: StoryState
+    private(set) var savedGoals: [SavedGoalEntry]
+    private(set) var activeGoalId: String?
+
+    private func persistenceKey() -> String {
+        guard let uid = authManager.currentUserId else { return "quest_story" }
+        return "quest_story_\(uid)"
+    }
+
+    private func savedGoalsKey() -> String {
+        guard let uid = authManager.currentUserId else { return "quest_saved_goals" }
+        return "quest_saved_goals_\(uid)"
+    }
+
+    private func activeGoalIdKey() -> String {
+        guard let uid = authManager.currentUserId else { return "quest_active_goal_id" }
+        return "quest_active_goal_id_\(uid)"
+    }
+
+    init(authManager: AuthManager) {
+        self.authManager = authManager
+        let (saved, activeId) = Self.loadSavedGoals(savedGoalsKey: authManager.currentUserId.map { "quest_saved_goals_\($0)" } ?? "quest_saved_goals", activeGoalIdKey: authManager.currentUserId.map { "quest_active_goal_id_\($0)" } ?? "quest_active_goal_id")
+        self.savedGoals = saved
+        self.activeGoalId = activeId
+        if let id = activeId, let entry = saved.first(where: { $0.id == id }) {
+            self.state = entry.state
+        } else if let uid = authManager.currentUserId,
+                  let data = UserDefaults.standard.data(forKey: "quest_story_\(uid)"),
+                  let decoded = try? JSONDecoder().decode(StoryState.self, from: data) {
+            self.state = decoded
+        } else {
+            self.state = .default
+        }
+    }
+
+    /// 切换用户后重新加载
+    func reloadForCurrentUser() {
+        let (saved, activeId) = Self.loadSavedGoals(savedGoalsKey: savedGoalsKey(), activeGoalIdKey: activeGoalIdKey())
+        savedGoals = saved
+        activeGoalId = activeId
+        if let id = activeId, let entry = saved.first(where: { $0.id == id }) {
+            state = entry.state
+        } else if let data = UserDefaults.standard.data(forKey: persistenceKey()),
+                  let decoded = try? JSONDecoder().decode(StoryState.self, from: data) {
+            state = decoded
+        } else {
+            state = .default
+        }
+    }
+
+    private static func loadSavedGoals(savedGoalsKey: String, activeGoalIdKey: String) -> ([SavedGoalEntry], String?) {
+        let list: [SavedGoalEntry] = (try? JSONDecoder().decode([SavedGoalEntry].self, from: UserDefaults.standard.data(forKey: savedGoalsKey) ?? Data())) ?? []
+        let id = UserDefaults.standard.string(forKey: activeGoalIdKey)
+        return (list, id)
+    }
+
+    private func save() {
+        if let id = activeGoalId, let idx = savedGoals.firstIndex(where: { $0.id == id }) {
+            savedGoals[idx].state = state
+        }
+        if let data = try? JSONEncoder().encode(savedGoals) {
+            UserDefaults.standard.set(data, forKey: savedGoalsKey())
+        }
+        UserDefaults.standard.set(activeGoalId, forKey: activeGoalIdKey())
+        if state.story != nil, let data = try? JSONEncoder().encode(state) {
+            UserDefaults.standard.set(data, forKey: persistenceKey())
+        }
+    }
+
+    /// 切换当前故事到大目标 id
+    func switchToGoal(id: String) {
+        guard let entry = savedGoals.first(where: { $0.id == id }) else { return }
+        state = entry.state
+        activeGoalId = id
+        save()
+    }
+
+    /// 删除某个大目标存档
+    func removeGoal(id: String) {
+        savedGoals.removeAll { $0.id == id }
+        if activeGoalId == id {
+            activeGoalId = savedGoals.first?.id
+            state = savedGoals.first?.state ?? .default
+        }
+        save()
+    }
+
+    /// 置顶大目标（可多选，不限数量）
+    func pinGoal(id: String) {
+        guard let idx = savedGoals.firstIndex(where: { $0.id == id }) else { return }
+        savedGoals[idx].isPinned = true
+        save()
+    }
+
+    /// 保存开场配图（新建冒险生成后调用）
+    func setOpeningImage(_ data: Data?, forGoalId id: String) {
+        guard let idx = savedGoals.firstIndex(where: { $0.id == id }) else { return }
+        savedGoals[idx].openingImageData = data
+        save()
+    }
+
+    /// 取消置顶
+    func unpinGoal(id: String) {
+        guard let idx = savedGoals.firstIndex(where: { $0.id == id }) else { return }
+        savedGoals[idx].isPinned = false
+        save()
+    }
+
+    /// 展示用：置顶在前，其余按创建时间
+    var sortedGoals: [SavedGoalEntry] {
+        savedGoals.sorted { a, b in
+            if a.isPinned != b.isPinned { return a.isPinned }
+            return a.createdAt > b.createdAt
+        }
+    }
+
+    func setGeneratedStory(_ generated: GeneratedStory, genre: StoryGenre, protagonistName: String = "你") {
+        let storyId = "story_\(Int(Date().timeIntervalSince1970 * 1000))"
+        let tasksPerChapter = 3
+        let uniqueChapterCount = Set(generated.milestones.map(\.chapterTitle)).count
+        let story = StoryUniverse(
+            id: storyId,
+            genre: genre,
+            title: generated.title,
+            synopsis: generated.synopsis,
+            currentChapter: 1,
+            totalChapters: max(1, uniqueChapterCount),
+            protagonistName: protagonistName
+        )
+
+        let milestones: [Milestone] = generated.milestones.enumerated().map { i, m in
+            let status: MilestoneStatus = i == 0 ? .inProgress : (i < 2 ? .available : .locked)
+            return Milestone(
+                id: m.id,
+                order: m.order,
+                title: m.title,
+                chapterTitle: m.chapterTitle,
+                status: status
+            )
+        }
+
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "yyyy-MM-dd"
+        let today = dateFormatter.string(from: Date())
+
+        var tasks: [Task] = []
+        for m in generated.milestones {
+            let variants: [TaskVariant] = (m.taskVariants?.count ?? 0) >= 3
+                ? Array(m.taskVariants!.prefix(3))
+                : [TaskVariant(
+                    missionTitle: m.missionTitle ?? m.title,
+                    missionBrief: m.missionBrief ?? "",
+                    successNarrative: m.successNarrative ?? "",
+                    failureNarrative: m.failureNarrative ?? "",
+                    estimatedMinutes: m.estimatedMinutes ?? 25,
+                    difficulty: m.difficulty ?? 2
+                )]
+            for (vIdx, t) in variants.enumerated() {
+                let xp = 50 + (t.estimatedMinutes == 40 ? 30 : (t.estimatedMinutes == 25 ? 20 : 10))
+                tasks.append(Task(
+                    id: "task_\(m.id)_\(vIdx)_\(Int(Date().timeIntervalSince1970 * 1000))",
+                    milestoneId: m.id,
+                    storyId: storyId,
+                    type: .main,
+                    title: t.missionTitle,
+                    description: m.title,
+                    storyContext: TaskStoryContext(
+                        missionBrief: t.missionBrief,
+                        successNarrative: t.successNarrative,
+                        failureNarrative: t.failureNarrative
+                    ),
+                    estimatedMinutes: t.estimatedMinutes,
+                    rewardXP: xp,
+                    difficulty: t.difficulty,
+                    scheduledDate: today,
+                    scheduledTime: nil,
+                    status: .pending,
+                    progressMinutes: nil
+                ))
+            }
+        }
+
+        var readingParagraphs: [ReadingParagraph] = []
+        if let first = generated.milestones.first, !first.chapterTitle.isEmpty {
+            readingParagraphs.append(ReadingParagraph(id: "p_ch0", content: first.chapterTitle, type: .chapterTitle, taskId: nil))
+        }
+        if !generated.storyBackground.isEmpty {
+            readingParagraphs.append(ReadingParagraph(id: "p_bg", content: generated.storyBackground, type: .narrative, taskId: nil))
+        }
+        if !generated.protagonistIntro.isEmpty {
+            readingParagraphs.append(ReadingParagraph(id: "p_intro", content: generated.protagonistIntro, type: .narrative, taskId: nil))
+        }
+        if !generated.openingNarrative.isEmpty {
+            readingParagraphs.append(ReadingParagraph(id: "p_opening", content: generated.openingNarrative, type: .narrative, taskId: nil))
+        }
+
+        let newState = StoryState(
+            generated: generated,
+            story: story,
+            milestones: milestones,
+            tasks: tasks,
+            readingParagraphs: readingParagraphs,
+            currentTaskIndex: 0,
+            taskSuccessCount: 0,
+            taskFailureCount: 0,
+            lastCompletedTaskId: nil
+        )
+        state = newState
+        let goalTitle = generated.title
+        let entry = SavedGoalEntry(id: storyId, goalTitle: goalTitle, state: newState, openingImageData: nil)
+        if let idx = savedGoals.firstIndex(where: { $0.id == storyId }) {
+            savedGoals[idx] = entry
+        } else {
+            savedGoals.append(entry)
+        }
+        activeGoalId = storyId
+        save()
+    }
+
+    func appendReadingParagraph(_ content: String, type: ReadingParagraphType, taskId: String? = nil) {
+        let p = ReadingParagraph(id: "p_\(Int(Date().timeIntervalSince1970 * 1000))", content: content, type: type, taskId: taskId)
+        state.readingParagraphs.append(p)
+        save()
+    }
+
+    func advanceTaskIndex() {
+        let maxIdx = max(0, (state.milestones.count) - 1)
+        state.currentTaskIndex = min(state.currentTaskIndex + 1, maxIdx)
+        if var s = state.story {
+            let tasksPerChapter = 3
+            s.currentChapter = min((state.currentTaskIndex / tasksPerChapter) + 1, s.totalChapters)
+            state.story = s
+        }
+        save()
+    }
+
+    func recordTaskOutcome(success: Bool) {
+        if success { state.taskSuccessCount += 1 }
+        else { state.taskFailureCount += 1 }
+        save()
+    }
+
+    func completeTask(taskId: String) {
+        state.tasks = state.tasks.map { t in
+            var x = t
+            if t.id == taskId { x.status = .completed }
+            return x
+        }
+        if let task = state.tasks.first(where: { $0.id == taskId }),
+           let idx = state.milestones.firstIndex(where: { $0.id == task.milestoneId }) {
+            state.milestones[idx].status = .completed
+            let nextIdx = idx + 1
+            if nextIdx < state.milestones.count {
+                state.milestones[nextIdx].status = .inProgress
+            }
+        }
+        save()
+    }
+
+    /// 标记任务失败（不推进里程碑）
+    private func markTaskFailed(taskId: String) {
+        state.tasks = state.tasks.map { t in
+            var x = t
+            if t.id == taskId { x.status = .failed }
+            return x
+        }
+        save()
+    }
+
+    /// 创建挽回任务并加入任务列表
+    private func createRedemptionTask(for milestoneId: String) {
+        guard let gen = state.generated,
+              let story = state.story,
+              let m = gen.milestones.first(where: { $0.id == milestoneId }) else { return }
+        let variant = StoryGeneratorService.redemptionTaskVariant(genre: story.genre, milestoneTitle: m.title)
+        let redemption = Task(
+            id: "redemption_\(milestoneId)_\(Int(Date().timeIntervalSince1970 * 1000))",
+            milestoneId: milestoneId,
+            storyId: story.id,
+            type: .revenge,
+            title: variant.missionTitle,
+            description: m.title,
+            storyContext: TaskStoryContext(
+                missionBrief: variant.missionBrief,
+                successNarrative: variant.successNarrative,
+                failureNarrative: variant.failureNarrative
+            ),
+            estimatedMinutes: variant.estimatedMinutes,
+            rewardXP: 50,
+            difficulty: variant.difficulty,
+            scheduledDate: nil,
+            scheduledTime: nil,
+            status: .pending,
+            progressMinutes: nil
+        )
+        state.tasks.append(redemption)
+        state.pendingRedemption = true
+        save()
+    }
+
+    func clearStory() {
+        state = .default
+        activeGoalId = nil
+        UserDefaults.standard.removeObject(forKey: persistenceKey())
+        UserDefaults.standard.removeObject(forKey: activeGoalIdKey())
+    }
+
+    /// 清除全部用户数据（账号删除时调用，符合 App Store Guideline 5.1.1）
+    /// - Parameter userId: 当前用户 id，用于清除该用户的昵称/头像/个人统计等按户存储的数据
+    func clearAllUserData(userId: String? = nil) {
+        savedGoals = []
+        activeGoalId = nil
+        state = .default
+        if let uid = userId ?? authManager.currentUserId {
+            UserDefaults.standard.removeObject(forKey: "quest_story_\(uid)")
+            UserDefaults.standard.removeObject(forKey: "quest_saved_goals_\(uid)")
+            UserDefaults.standard.removeObject(forKey: "quest_active_goal_id_\(uid)")
+        }
+        if let uid = userId {
+            UserDefaults.standard.removeObject(forKey: "plot_nickname_\(uid)")
+            UserDefaults.standard.removeObject(forKey: "plot_avatar_\(uid)")
+            UserProfileStore.clear(userId: uid)
+        }
+        UserDefaults.standard.removeObject(forKey: "plot_player_nickname")
+        UserDefaults.standard.removeObject(forKey: "plot_player_avatar")
+    }
+
+    /// 从专注页返回：记录结果、追加段落、推进章节。失败时不推进，创建挽回任务；挽回成功后再推进
+    func processFocusReturn(taskId: String, outcome: Bool, narrative: String, focusRewards: String?) {
+        recordTaskOutcome(success: outcome)
+        let isRedemptionTask = state.tasks.first(where: { $0.id == taskId })?.type == .revenge
+
+        if outcome {
+            completeTask(taskId: taskId)
+            if isRedemptionTask && state.pendingRedemption {
+                state.pendingRedemption = false
+                advanceTaskIndex()
+            } else if !isRedemptionTask {
+                advanceTaskIndex()
+            }
+        } else {
+            if isRedemptionTask {
+                // 挽回失败可重试：将任务重置为 pending
+                state.tasks = state.tasks.map { t in
+                    var x = t
+                    if t.id == taskId { x.status = .pending }
+                    return x
+                }
+                save()
+            } else {
+                markTaskFailed(taskId: taskId)
+                if let gen = state.generated, state.currentTaskIndex < gen.milestones.count {
+                    let currentMilestoneId = gen.milestones[state.currentTaskIndex].id
+                    createRedemptionTask(for: currentMilestoneId)
+                }
+            }
+        }
+
+        let nextIdx = state.currentTaskIndex + (outcome ? 1 : 0)
+        if let gen = state.generated, nextIdx < gen.milestones.count, outcome {
+            let nextM = gen.milestones[nextIdx]
+            let tasksPerChapter = 3
+            let isNewChapter = nextIdx > 0 && nextIdx % tasksPerChapter == 0
+            if isNewChapter, !nextM.chapterTitle.isEmpty {
+                appendReadingParagraph(nextM.chapterTitle, type: .chapterTitle, taskId: nil)
+            }
+        }
+        appendReadingParagraph(narrative, type: .taskOutcome, taskId: taskId)
+        if let rewards = focusRewards, !rewards.isEmpty {
+            appendReadingParagraph(rewards, type: outcome ? .reward : .punishment, taskId: taskId)
+        }
+        state.lastCompletedTaskId = taskId
+        save()
+    }
+}

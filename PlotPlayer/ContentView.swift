@@ -2,65 +2,43 @@
 //  ContentView.swift
 //  PlotPlayer
 //
-//  Created by 阿纯 on 2026/2/24.
+//  专注羊 - 主界面（Tab 导航）
 //
 
 import SwiftUI
-import SwiftData
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @State private var selectedTab = 0
 
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
+        TabView(selection: $selectedTab) {
+            DashboardView()
+                .tabItem {
+                    Label("首页", systemImage: "house.fill")
                 }
-                .onDelete(perform: deleteItems)
-            }
-#if os(macOS)
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
-#endif
-            .toolbar {
-#if os(iOS)
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
+                .tag(0)
+            StoryReadingView()
+                .tabItem {
+                    Label("故事", systemImage: "book.fill")
                 }
-#endif
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
+                .tag(1)
+            TasksView()
+                .tabItem {
+                    Label("任务", systemImage: "list.bullet")
                 }
-            }
-        } detail: {
-            Text("Select an item")
+                .tag(2)
+            MyView()
+                .tabItem {
+                    Label("我的", systemImage: "person.fill")
+                }
+                .tag(3)
         }
-    }
-
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
-            }
-        }
+        .tint(AppTheme.primary)
+        .environment(\.switchToStoryTab, { selectedTab = 1 })
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+        .environment(\.storyStore, StoryStore(authManager: AuthManager()))
 }
