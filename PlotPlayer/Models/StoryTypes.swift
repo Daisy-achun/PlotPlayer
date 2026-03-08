@@ -212,4 +212,18 @@ struct GeneratedStory: Codable {
     var openingNarrative: String
     var climax: String
     var milestones: [GeneratedMilestone]
+    var tags: [String]  // 用户选择的故事标签，如"校园爱情"、"豪门霸总"等
+
+    // 临时解决方案：为了向后兼容，添加一个初始化器
+    init(title: String, synopsis: String, location: String, storyBackground: String, protagonistIntro: String, openingNarrative: String, climax: String, milestones: [GeneratedMilestone], tags: [String] = []) {
+        self.title = title
+        self.synopsis = synopsis
+        self.location = location
+        self.storyBackground = storyBackground
+        self.protagonistIntro = protagonistIntro
+        self.openingNarrative = openingNarrative
+        self.climax = climax
+        self.milestones = milestones
+        self.tags = tags
+    }
 }

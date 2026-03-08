@@ -188,24 +188,24 @@ enum StoryGeneratorService {
         switch genre {
         case .urbanRomance:
             if tags.contains(where: { $0.contains("校园") }) {
-                return "青城大学的梧桐叶落了又长。你是班里最不起眼的学生，成绩平平，无人关注。**而你——决心逆袭的普通人**。你知道，在这个看实力的校园里，谁笑到最后还不一定。"
+                return "**青城大学**的梧桐叶落了又长。你是班里最不起眼的学生，成绩平平，无人关注。**而你——决心逆袭的普通人**。你知道，在这个看实力的校园里，谁笑到最后还不一定。"
             }
             if tags.contains(where: { $0.contains("甜宠") || $0.contains("暖系") }) {
-                return "这座小城四季如春。你是平凡的上班族，日复一日。**而你——渴望改变的人**。你知道，每一个专注的时刻，都在为心动埋下伏笔。"
+                return "**这座温馨小城**四季如春。你是平凡的上班族，日复一日。**而你——渴望改变的人**。你知道，每一个专注的时刻，都在为心动埋下伏笔。"
             }
             if tags.contains(where: { $0.contains("娱乐圈") }) {
-                return "影视城的灯光昼夜不息。你是十八线小透明，被各路明星碾压。**而你——决心逆袭的追梦人**。你知道，在这个看实力的圈子里，谁笑到最后还不一定。"
+                return "**影视城**的灯光昼夜不息。你是十八线小透明，被各路明星碾压。**而你——决心逆袭的追梦人**。你知道，在这个看实力的圈子里，谁笑到最后还不一定。"
             }
             if tags.contains(where: { $0.contains("暗恋") || $0.contains("青梅") }) {
-                return "老街巷弄，梧桐成荫。你与 TA 青梅竹马一起长大，暗恋藏在心底多年。**而你——渴望心意被看见的人**。每一次专注成长，都是靠近 TA 的一小步。"
+                return "**老街巷弄**，梧桐成荫。你与 **TA** 青梅竹马一起长大，暗恋藏在心底多年。**而你——渴望心意被看见的人**。每一次专注成长，都是靠近 TA 的一小步。"
             }
-            return "窗外雨点拍打着顾氏集团摩天大楼的落地窗，像是在预示着今晚的不平静。这座掌控全城经济命脉的帝国，由冷厉矜贵的总裁顾寒沉一手掌控。你的继妹林绿茶，穿着高定套装，踩着你的尊严在集团里混得风生水起。**而你——最不起眼的实习生**。但你知道，在这个看实力的世界里，谁笑到最后还不一定。"
+            return "窗外雨点拍打着**集团摩天大楼**的落地窗，像是在预示着今晚的不平静。这座掌控全城经济命脉的商业帝国，由**冷厉矜贵的总裁**一手掌控。你的**继妹**，穿着高定套装，踩着你的尊严在集团里混得风生水起。**而你——最不起眼的实习生**。但你知道，在这个看实力的世界里，谁笑到最后还不一定。"
         case .wuxia:
-            return "大明嘉靖年间，江湖纷争不断。武林各派明争暗斗，朝廷暗中制衡。传闻有一本失传已久的《万象心经》，得之者可贯通百家武学，成为一代宗师。**而你——隐世门派的后人**。无数人为此踏上修行之路。"
+            return "**大明嘉靖年间**，江湖纷争不断。武林各派明争暗斗，朝廷暗中制衡。传闻有一本失传已久的**《万象心经》**，得之者可贯通百家武学，成为一代宗师。**而你——隐世门派的后人**。无数人为此踏上修行之路。"
         case .magicAcademy:
-            return "银月学院，魔法世界中最古老的学府。预言记载：当黑暗再次降临，唯有通过系统修行成长起来的法师，才能封印邪恶。新生入学时，院长会对每个人进行「潜质检定」——**你将扮演被选中的那人**。"
+            return "**银月学院**，魔法世界中最古老的学府。预言记载：当**黑暗再次降临**，唯有通过系统修行成长起来的法师，才能封印邪恶。新生入学时，院长会对每个人进行**「潜质检定」**——**你将扮演被选中的那人**。"
         case .historical:
-            return "你意外卷入一场时空乱流，醒来时已身处古代。史书记载的每个细节，此刻都鲜活地在你眼前上演。**你必须适应这个时代，学习、成长**，才能找到归途——或者，留下改写历史。"
+            return "你意外卷入一场**时空乱流**，醒来时已身处**古代**。史书记载的每个细节，此刻都鲜活地在你眼前上演。**你必须适应这个时代，学习、成长**，才能找到归途——或者，留下改写历史。"
         }
     }
 
@@ -213,38 +213,56 @@ enum StoryGeneratorService {
         switch genre {
         case .urbanRomance:
             if tags.contains(where: { $0.contains("校园") }) {
-                return "你看着手中的复习计划，指尖微微发白。**\(goal)**——**这是你逆袭的唯一机会**。同桌嘲讽你「学渣还想翻身？」你深吸一口气。废物？在这个看实力的校园里，谁笑到最后还不一定。"
+                return "没有人知道你为什么总是独来独往，**也没有人知道你口袋里装着的那张纸条上写的是什么**。他们只看到你坐在教室最后一排，**戴着耳机，安静得像个透明人**。但今天，你摘下了耳机。**是时候让他们看看真正的你是什么样子了**。"
             }
             if tags.contains(where: { $0.contains("甜宠") || $0.contains("暖系") }) {
-                return "你看着手中的待办清单，嘴角微微上扬。**\(goal)**——**每一个小目标，都是心动的前奏**。你知道，专注的你会遇见更好的自己。"
+                return "你总是习惯安静地待在角落里，**看着别人来来往往**。你有一个小小的本子，里面记录着每一个美好的瞬间。**今天，你决定翻开新的一页**。"
             }
             if tags.contains(where: { $0.contains("娱乐圈") }) {
-                return "你看着手中的试镜通知，指尖微微发白。**\(goal)**——**这是你翻身的唯一机会**。经纪人冷冷地说：「这次再不行，就卷铺盖走人。」你深吸一口气。废物？在这个看实力的圈子里，谁笑到最后还不一定。"
+                return "十八次试镜，十八次失败。**你已经数不清在深夜里哭过多少次了**。但你还在坚持，**因为你知道，有些事是值得的**。你的手机里存着一张照片，**照片里的人是你曾经的样子**，那个眼神里还带着光的你。今天，**你要找回那个自己**。"
             }
             if tags.contains(where: { $0.contains("暗恋") || $0.contains("青梅") }) {
-                return "你看着手中的计划表，心跳微微加速。**\(goal)**——**这是你靠近 TA 的每一步**。青梅竹马就在身边，暗恋藏在心底多年。你深吸一口气，这次，要让心意被看见。"
+                return "你们曾经是最好的朋友，**无话不谈，形影不离**。但不知道从什么时候开始，**你们之间的距离越来越远**。你还记得他小时候的样子，记得他第一次学骑自行车摔倒在路上的样子，记得他第一次考试不及格时哭泣的样子。**但现在的他，已经不记得这些了**。今天，**你要让他重新记起**。"
             }
-            return "你看着手中这份关乎命运的计划书，指尖微微发白。**\(goal)**——**这是你翻身的唯一机会**。林绿茶把一杯滚烫的咖啡重重放在你桌上：「姐姐，顾总说了，明早的晨会如果拿不出惊艳的成果，你就卷铺盖滚出设计界。」你深吸一口气，眼神逐渐冷冽。废物？在这个看实力的世界里，谁笑到最后还不一定。"
+            return "你总是最早到公司，最晚离开的那个人。**你的工位在角落里，和总裁办公室隔着整个楼层**。没有人知道你为什么这么努力，**也没有人知道你每天都在等什么**。但今天，**你决定不再等待**。"
         case .wuxia:
-            return "**你本是隐世门派的后人**，因师门变故流落江湖。师父临终前嘱咐你：唯有通过**\(goal)**的历练，才能重振师门、揭开当年真相。**从今日起，你便是这江湖故事的主角**。"
+            return "你背着一把普通的剑，穿着普通的衣服，走在普通的街道上。**没有人知道你的剑里藏着什么，也没有人知道你来自哪里**。你只是个普通的旅人，**至少看起来是这样**。但你剑柄上的刻痕告诉另一个故事——**一个关于血仇、关于誓言、关于绝不放弃的故事**。"
         case .magicAcademy:
-            return "入学典礼上，水晶球在你手中发出了从未见过的光芒。院长宣布：「古老的预言所指之人，便是你。**\(goal)**是你的修行课业，**每完成一个阶段，你离拯救世界的使命就更近一步**。从今日起，**你就是这个故事的主角**。」"
+            return "你穿着最普通的学院制服，坐在教室的最后一排。**你的魔杖是二手的，你的课本是借来的，你的存在感几乎为零**。但你口袋里装着一样东西——**一张发黄的旧照片，照片上是两个看不清脸的人**。没有人知道他们是谁，**连你自己都不知道**。但你知道，**找到答案的钥匙，就在这所学院里**。"
         case .historical:
-            return "**当地人将你当作远方来的学者**。要想在此立足、探明真相，你必须证明自己的价值。**\(goal)**是你在这个时代的修行之路——**每精进一步，你便更接近历史的真相与归途**。**你，就是这段传奇的主角**。"
+            return "你穿着现代的衣服，站在古代的街道上。**所有人都用奇怪的眼光看着你，但你不在乎**。你的口袋里装着一样东西——**一块破碎的手表，手表背面刻着一个名字**。你不知道这个名字是谁，**但你必须找到答案**。这个时代，**藏着你的过去，也藏着你的未来**。"
         }
     }
 
     static func templateOpening(genre: StoryGenre, goal: String, tags: [String] = []) -> String {
+        // 顶级网文开场技巧：对话/动作直接切入，制造悬念，避免介绍式写法
+        // 学习三生三世十里桃花、斗罗大陆等顶级网文的开场方式
         switch genre {
         case .urbanRomance:
-            if tags.contains(where: { $0.contains("校园") }) { return "深夜，图书馆灯火通明。你坐在桌前，为**\(goal)**奋力一搏。**这场仗，你必须赢**。专注，是此刻唯一的武器。" }
-            if tags.contains(where: { $0.contains("甜宠") || $0.contains("暖系") }) { return "阳光洒进窗台。你坐在书桌前，为**\(goal)**专注一搏。**每一个小进步，都是心动的铺垫**。" }
-            if tags.contains(where: { $0.contains("娱乐圈") }) { return "片场灯光亮起。你坐在化妆镜前，为**\(goal)**奋力一搏。**这场仗，你必须赢**。专注，是此刻唯一的武器。" }
-            if tags.contains(where: { $0.contains("暗恋") || $0.contains("青梅") }) { return "老街的梧桐叶沙沙作响。你坐在书桌前，为**\(goal)**专注一搏。**每一步成长，都离 TA 更近一点**。青梅竹马，暗恋成真。" }
-            return "雨夜，顾氏大楼灯火通明。你坐在工位前，为**\(goal)**奋力一搏。**这场仗，你必须赢**。林绿茶在茶水间说笑，字字句句都在踩你。但你不在乎。专注，是此刻唯一的武器。"
-        case .wuxia: return "你隐姓埋名于江湖，身负未竟之志。每日苦练，只为有朝一日。**\(goal)**如同武林秘籍，**每进一步，便离目标更近一分**。"
-        case .magicAcademy: return "**你是银月学院的新生**。古老预言说，将有一位觉醒者拯救世界。**\(goal)**是你的修行之路，**每一个咒语都是对抗黑暗的武器**。"
-        case .historical: return "**你意外穿越到历史现场**。每一个选择都可能改变未来。**\(goal)**是你在这个时代生存与成长的凭借。"
+            if tags.contains(where: { $0.contains("校园") }) {
+                return "\"**学废物资**，帮我交一下作业。」一张试卷甩在你桌上，砸中你的笔盒。你抬头，看到几个熟悉的身影嬉笑着走开。教室里有人窃窃私语，有人直接笑了出来。你握紧了手中的笔，**指节因用力而发白**。这已经不是第一次了，但今天，**你决定不再沉默**。"
+            }
+            if tags.contains(where: { $0.contains("甜宠") || $0.contains("暖系") }) {
+                return "咖啡馆的门铃响起，那个熟悉的身影推门而入。他点了一杯和你一样的咖啡，坐在离你不远的角落。阳光透过窗户洒在他身上，**你低头看着书页，上面的字却一个也没看进去**。他似乎感觉到了什么，转过头来——**你们就这样再次相遇了**。"
+            }
+            if tags.contains(where: { $0.contains("娱乐圈") }) {
+                return "「**cut！**」导演的声音打破了片场的宁静。你站在原地，周围的工作人员开始收拾器材，没有人多看你一眼。「**连路都不会走，还想当演员？**」经纪人的声音在你身后响起，带着毫不掩饰的嘲讽。**你低头看着自己的鞋子，指节因用力捏着剧本而发白**。这是你第十八次试镜，也是第十八次失败。"
+            }
+            if tags.contains(where: { $0.contains("暗恋") || $0.contains("青梅") }) {
+                return "「**借过一下**。」熟悉的声音在你身后响起。你侧身，让他通过。他没有认出你，或者说，**他从来没有真正看过你**。你们曾经一起长大，曾经无话不谈，但现在，**你是他记忆里的一个影子，而他是你整个青春的主角**。你站在原地，看着他的背影渐行渐远，**今天，你决定改变这一切**。"
+            }
+            // 默认场景：根据是否有校园标签来决定
+            if tags.contains(where: { $0.contains("校园") || $0.contains("学校") }) {
+                return "「**同学，你的书掉了**。」一个声音在你身后响起。你回过头，看到一个男生站在那里，手里拿着你的书。**阳光从他身后洒进来，给他的轮廓镀上了一层金边**。他微笑着说：**\"我叫林宇，大二计算机系的\"**。**你低下头，掩饰自己发烫的脸颊**。"
+            }
+            // 如果没有特殊标签，使用通用场景（不使用总裁等固定人物）
+            return "「**你好，请问这里是...**」你推开门，看到里面的人都在忙碌。有人抬起头看了你一眼，**你的心跳漏了一拍**。你知道，**从今天开始，一切都会不同**。"
+        case .wuxia:
+            return "雨夜，破庙。你坐在火堆旁，听着外面的雨声。突然，**剑气破空而来**，你本能地闪避，但还是慢了一步——**肩膀传来一阵剧痛**。你倒在地上，看到一个黑衣人站在破庙门口，手中的剑还在滴血。「**找到你了**。」他的声音冰冷，**你握紧手中的匕首，这是你唯一的武器**。你知道，今夜，**只有一个人能活着走出去**。"
+        case .magicAcademy:
+            return "水晶球在你手中发出微弱的光，然后——**啪**的一声，裂开了。教室里一片死寂。教授推了推眼镜，**眼神中闪过一丝失望**。「**预言中的人……是你？**」周围的同学开始窃窃私语，有人直接笑出了声。**你站在原地，手心还残留着水晶球的碎片**。院长说过，被选中的人将拯救世界，但此刻，**你只想找个地洞钻进去**。"
+        case .historical:
+            return "你醒来的时候，发现自己躺在一张陌生的木床上。**房间里的一切都是古色古香的**——铜镜、木桌、青花瓷瓶。你坐起来，头痛欲裂。记忆中的最后一幕，是**那场车祸，刺耳的刹车声，挡风玻璃碎裂的瞬间**。但现在你还活着，**只是——你不在原来的时代了**。门外传来脚步声，**你迅速躺回床上，假装还在熟睡**。"
         }
     }
 
@@ -263,26 +281,44 @@ enum StoryGeneratorService {
         }
     }
 
-    static func systemPrompt(genre: StoryGenre, milestone: String, index: Int) -> String {
+    static func systemPrompt(genre: StoryGenre, milestone: String, index: Int, tags: [String] = []) -> String {
+        // 检查是否有校园相关标签
+        let hasSchoolTag = tags.contains { $0.contains("校园") || $0.contains("学校") || $0.contains("学院") }
+
         switch genre {
         case .urbanRomance:
             let hours = ["10小时", "8小时", "6小时", "4小时", "2小时", "1小时", "30分钟"][min(index, 6)]
-            return "距离明早晨会还有\(hours)。你需要完成\(milestone)。"
+            if hasSchoolTag {
+                return "距离明天的考试还有\(hours)。你需要完成\(milestone)。"
+            } else {
+                return "距离重要任务还有\(hours)。你需要完成\(milestone)。"
+            }
         case .wuxia: return "师父限定时限。你需在今日完成「\(milestone)」的精修。"
         case .magicAcademy: return "教授布置 deadline。你需在今日掌握「\(milestone)」的精髓。"
         case .historical: return "老者明日考校。你需在今日领会「\(milestone)」的要领。"
         }
     }
 
-    static func missionWrap(genre: StoryGenre, milestone: String, index: Int) -> [TaskVariant] {
+    static func missionWrap(genre: StoryGenre, milestone: String, index: Int, tags: [String] = []) -> [TaskVariant] {
         let s = shortTitle(milestone)
+        // 检查是否有校园相关标签
+        let hasSchoolTag = tags.contains { $0.contains("校园") || $0.contains("学校") || $0.contains("学院") }
+
         switch genre {
         case .urbanRomance:
-            return [
-                TaskVariant(missionTitle: "轻量·速成「\(s)」初版", missionBrief: "林绿茶刚嘲讽你\"只会摸鱼\"。十分钟，速成「\(s)」初版，堵住她的嘴。", successNarrative: urbanSuccess(10), failureNarrative: urbanFailure(10), estimatedMinutes: 10, difficulty: 1),
-                TaskVariant(missionTitle: "标准·完成「\(s)」核心", missionBrief: "晨会倒计时。二十五分钟完成「\(s)」核心。顾总最讨厌废物——要么惊艳，要么滚。", successNarrative: urbanSuccess(25), failureNarrative: urbanFailure(25), estimatedMinutes: 25, difficulty: 2),
-                TaskVariant(missionTitle: "深入·「\(s)」决战归属", missionBrief: "「\(s)」决定归属。四十分钟全神贯注。赢则踩着林绿茶站上巅峰；输则全行业封杀。", successNarrative: urbanSuccess(40), failureNarrative: urbanFailure(40), estimatedMinutes: 40, difficulty: 3),
-            ]
+            if hasSchoolTag {
+                return [
+                    TaskVariant(missionTitle: "轻量·速成「\(s)」初版", missionBrief: "室友刚调侃你\"只会拖延\"。十分钟，速成「\(s)」初版，证明自己。", successNarrative: urbanSuccess(10), failureNarrative: urbanFailure(10), estimatedMinutes: 10, difficulty: 1),
+                    TaskVariant(missionTitle: "标准·完成「\(s)」核心", missionBrief: "考试倒计时。二十五分钟完成「\(s)」核心。这是拿高分的必经之路。", successNarrative: urbanSuccess(25), failureNarrative: urbanFailure(25), estimatedMinutes: 25, difficulty: 2),
+                    TaskVariant(missionTitle: "深入·「\(s)」完美呈现", missionBrief: "「\(s)」决定期末成绩。四十分钟全神贯注。赢则获得认可；输则重修课程。", successNarrative: urbanSuccess(40), failureNarrative: urbanFailure(40), estimatedMinutes: 40, difficulty: 3),
+                ]
+            } else {
+                return [
+                    TaskVariant(missionTitle: "轻量·速成「\(s)」初版", missionBrief: "同事刚质疑你\"只会拖延\"。十分钟，速成「\(s)」初版，证明实力。", successNarrative: urbanSuccess(10), failureNarrative: urbanFailure(10), estimatedMinutes: 10, difficulty: 1),
+                    TaskVariant(missionTitle: "标准·完成「\(s)」核心", missionBrief: "项目倒计时。二十五分钟完成「\(s)」核心。这是展示能力的关键时刻。", successNarrative: urbanSuccess(25), failureNarrative: urbanFailure(25), estimatedMinutes: 25, difficulty: 2),
+                    TaskVariant(missionTitle: "深入·「\(s)」完美呈现", missionBrief: "「\(s)」决定项目成败。四十分钟全神贯注。成功则获得认可；失败则前功尽弃。", successNarrative: urbanSuccess(40), failureNarrative: urbanFailure(40), estimatedMinutes: 40, difficulty: 3),
+                ]
+            }
         case .wuxia:
             let base = ["入门心法", "招式精要", "内功筑基", "身法轻功", "绝学大成"][min(index, 4)]
             return [
@@ -310,20 +346,20 @@ enum StoryGeneratorService {
     private static func urbanSuccess(_ mins: Int) -> String {
         let work = "你的笔尖在数位板上飞舞，线条如同有了生命。你巧妙地将古典园林与现代极简主义融合，灵感如泉涌般爆发。"
         if mins <= 10 {
-            return "倒计时结束的提示音清脆响起，像是一场胜利的号角。\n\n这\(mins)分钟里，你仿佛进入了无人之境。外界的嘲讽、继妹的打压统统消失，\(work)\n\n「完成。」你看着屏幕上那个惊艳的雏形，嘴角勾起一抹自信的弧度。\n\n就在这时，办公室的感应门无声滑开。顾寒沉路过，目光在你屏幕上停留三秒：「有点意思。」林绿茶脸色煞白。"
+            return "倒计时结束的提示音清脆响起，像是一场胜利的号角。\n\n这\(mins)分钟里，你仿佛进入了无人之境。外界的嘲讽、继妹的打压统统消失，\(work)\n\n「完成。」你看着屏幕上那个惊艳的雏形，**脸上终于露出了久违的轻松**。\n\n就在这时，办公室的感应门无声滑开。总裁路过，目光在你屏幕上停留三秒：「有点意思。」继妹脸色煞白。"
         }
         if mins <= 25 {
-            return "倒计时结束的提示音清脆响起。\n\n这\(mins)分钟里，你仿佛进入了无人之境。\(work)\n\n「完成。」你看着屏幕上那个惊艳的雏形。就在这时，顾寒沉逆光走来，目光越过你落在屏幕上，眼底闪过一丝惊艳。他修长的手指撑在你的桌沿，俯身逼近：「这是你画的？」你抬头，不卑不亢地对视。顾寒沉盯着你看了三秒：「林绿茶交上来的方案和你比，简直就是垃圾。今晚别走了，去我办公室。」林绿茶正好推门而入，看到这一幕，嫉妒得脸都扭曲了。"
+            return "倒计时结束的提示音清脆响起。\n\n这\(mins)分钟里，你仿佛进入了无人之境。\(work)\n\n「完成。」你看着屏幕上那个惊艳的雏形。就在这时，总裁逆光走来，目光越过你落在屏幕上，眼底闪过一丝惊艳。他修长的手指撑在你的桌沿，俯身逼近：「这是你画的？」你抬头，不卑不亢地对视。总裁盯着你看了三秒：「继妹交上来的方案和你比，简直就是垃圾。今晚别走了，去我办公室。」继妹正好推门而入，看到这一幕，嫉妒得脸都扭曲了。"
         }
-        return "倒计时结束的提示音清脆响起。这\(mins)分钟里，\(work)\n\n「完成。」顾寒沉当众宣布：「从今天起，她是我的人。林绿茶，你的职位——给她。」你赢了。"
+        return "倒计时结束的提示音清脆响起。这\(mins)分钟里，\(work)\n\n「完成。」总裁当众宣布：「从今天起，她是我的人。继妹，你的职位——给她。」你赢了。"
     }
 
     private static func urbanFailure(_ mins: Int) -> String {
         let prefix = "你本来想画画，但手机屏幕亮了一下。「就看一眼消息……」你心存侥幸。短视频一个接一个。当你猛然惊醒时，\(mins)分钟已经过去了。屏幕上依旧是一片空白，只有几个凌乱且毫无逻辑的线条。\n\n"
         if mins <= 10 {
-            return prefix + "人事路过，冷冷瞥了你一眼。林绿茶发来和顾寒沉的合影，配文：「姐姐，加油哦～」"
+            return prefix + "人事路过，冷冷瞥了你一眼。继妹发来和总裁的合影，配文：「姐姐，加油哦～」"
         }
-        return prefix + "「砰！」办公室的大门被猛地推开。林绿茶身后跟着一脸冷漠的人事部经理。「顾总刚才路过监控室，特意看了设计部的实时监控。他说他最讨厌在公司浪费时间玩手机的蛀虫。」人事部经理将一份解聘书扔在你的脸上：「顾总亲自下的令，让你立刻滚。」你狼狈地收拾东西，被保安架出了大楼。大雨倾盆而下。你跌坐在泥水里，看着顾氏大楼顶层那扇灯火通明的落地窗。顾寒沉搂着林绿茶，冷眼俯视着雨中如蝼蚁般的你。"
+        return prefix + "「砰！」办公室的大门被猛地推开。继妹身后跟着一脸冷漠的人事部经理。「总裁刚才路过监控室，特意看了设计部的实时监控。他说他最讨厌在公司浪费时间玩手机的蛀虫。」人事部经理将一份解聘书扔在你的脸上：「总裁亲自下的令，让你立刻滚。」你狼狈地收拾东西，被保安架出了大楼。大雨倾盆而下。你跌坐在泥水里，看着集团大楼顶层那扇灯火通明的落地窗。总裁搂着继妹，冷眼俯视着雨中如蝼蚁般的你。"
     }
 
     /// 挽回任务文案（专注失败后必须完成才能继续）
@@ -333,9 +369,9 @@ enum StoryGeneratorService {
         case .urbanRomance:
             return TaskVariant(
                 missionTitle: "挽回·证明实力",
-                missionBrief: "上一战失利，林绿茶得意忘形。二十五分钟专注完成「\(s)」核心，挽回形象——否则顾寒沉将彻底放弃你。",
-                successNarrative: "二十五分钟悄然而逝。你交上了一份令人惊艳的成果。顾寒沉目光微变：「还能抢救。」林绿茶脸色铁青。",
-                failureNarrative: "分心再度毁了一切。人事部递来解聘书，顾寒沉背对着你：「出去。」",
+                missionBrief: "上一战失利，继妹得意忘形。二十五分钟专注完成「\(s)」核心，挽回形象——否则总裁将彻底放弃你。",
+                successNarrative: "二十五分钟悄然而逝。你交上了一份令人惊艳的成果。总裁目光微变：「还能抢救。」继妹脸色铁青。",
+                failureNarrative: "分心再度毁了一切。人事部递来解聘书，总裁背对着你：「出去。」",
                 estimatedMinutes: 25,
                 difficulty: 2
             )
@@ -370,22 +406,28 @@ enum StoryGeneratorService {
     }
 
     /// 专注结束时的默认奖励/惩罚文案（无 API 时使用，需与故事类型一致）
-    static func defaultFocusRewards(success: Bool, estimatedMinutes: Int, genre: StoryGenre) -> String {
+    /// - Parameters:
+    ///   - success: 是否成功
+    ///   - estimatedMinutes: 估计的分钟数（用于惩罚文案计算）
+    ///   - actualMinutes: 实际专注的分钟数（用于奖励文案显示）
+    ///   - genre: 故事类型
+    static func defaultFocusRewards(success: Bool, estimatedMinutes: Int, actualMinutes: Int? = nil, genre: StoryGenre) -> String {
         if success {
+            let displayMinutes = actualMinutes ?? estimatedMinutes
             switch genre {
             case .urbanRomance:
-                return "**奖励**：专注时间+\(estimatedMinutes)分钟，顾寒沉好感度+10，解锁隐藏支线「总裁办公室夜谈」，林绿茶声望压制+5"
+                return "**奖励**：专注时间+\(displayMinutes)分钟，总裁好感度+10，解锁隐藏支线「总裁办公室夜谈」，继妹声望压制+5"
             case .wuxia:
-                return "**奖励**：专注时间+\(estimatedMinutes)分钟，内功精进，师父认可度+10，江湖声望+5"
+                return "**奖励**：专注时间+\(displayMinutes)分钟，内功精进，师父认可度+10，江湖声望+5"
             case .magicAcademy:
-                return "**奖励**：专注时间+\(estimatedMinutes)分钟，魔力增长，教授认可度+10，预言进度+5"
+                return "**奖励**：专注时间+\(displayMinutes)分钟，魔力增长，教授认可度+10，预言进度+5"
             case .historical:
-                return "**奖励**：专注时间+\(estimatedMinutes)分钟，学问精进，老者认可度+10，名士好感+5"
+                return "**奖励**：专注时间+\(displayMinutes)分钟，学问精进，老者认可度+10，名士好感+5"
             }
         }
         switch genre {
         case .urbanRomance:
-            return "**惩罚**：顾寒沉好感度-3，林绿茶得意值+8。挽回任务：需完成1个专注任务挽回形象"
+            return "**惩罚**：总裁好感度-3，继妹得意值+8。挽回任务：需完成1个专注任务挽回形象"
         case .wuxia:
             return "**惩罚**：师门失望，内功倒退。挽回任务：需完成1个专注任务重整旗鼓"
         case .magicAcademy:
