@@ -133,16 +133,17 @@ final class StoryStore {
         }
     }
 
-    func setGeneratedStory(_ generated: GeneratedStory, genre: StoryGenre, protagonistName: String = "你", finalReward: GoalReward? = nil) {
+    func setGeneratedStory(_ generated: GeneratedStory, genre: StoryGenre, protagonistName: String = "你", isGoalDecomposition: Bool = true, finalReward: GoalReward? = nil) {
         let storyId = "story_\(Int(Date().timeIntervalSince1970 * 1000))"
-        let uniqueChapterCount = Set(generated.milestones.map(\.chapterTitle)).count
+        // 将大目标拆解后的每个小节点（里程碑）视为一个章节
+        let totalChapters = max(1, generated.milestones.count)
         let story = StoryUniverse(
             id: storyId,
             genre: genre,
             title: generated.title,
             synopsis: generated.synopsis,
             currentChapter: 1,
-            totalChapters: max(1, uniqueChapterCount),
+            totalChapters: totalChapters,
             protagonistName: protagonistName
         )
 
@@ -228,7 +229,8 @@ final class StoryStore {
         )
         state = newState
         let goalTitle = generated.title
-        let entry = SavedGoalEntry(id: storyId, goalTitle: goalTitle, state: newState, openingImageData: nil, finalReward: finalReward)
+        let effectiveFinalReward = isGoalDecomposition ? finalReward : nil
+        let entry = SavedGoalEntry(id: storyId, goalTitle: goalTitle, state: newState, openingImageData: nil, finalReward: effectiveFinalReward, isGoalDecomposition: isGoalDecomposition)
         if let idx = savedGoals.firstIndex(where: { $0.id == storyId }) {
             savedGoals[idx] = entry
         } else {
@@ -347,10 +349,12 @@ final class StoryStore {
         if let uid = userId {
             UserDefaults.standard.removeObject(forKey: "plot_nickname_\(uid)")
             UserDefaults.standard.removeObject(forKey: "plot_avatar_\(uid)")
+            UserDefaults.standard.removeObject(forKey: "plot_avatar_image_\(uid)")
             UserProfileStore.clear(userId: uid)
         }
         UserDefaults.standard.removeObject(forKey: "plot_player_nickname")
         UserDefaults.standard.removeObject(forKey: "plot_player_avatar")
+        UserDefaults.standard.removeObject(forKey: "plot_player_avatar_image")
     }
 
     /// 从专注页返回：记录结果、追加段落、推进章节。失败时不推进，创建挽回任务；挽回成功后再推进
@@ -503,5 +507,37 @@ final class StoryStore {
             state.milestones[mIdx].stageReward = reward
         }
         save()
+    }
+
+    /// 设置任务的建议日期与提醒时间（Phase 4）
+    func setTaskSchedule(goalId: String, taskId: String, date: String?, time: String?) {
+        guard let entryIdx = savedGoals.firstIndex(where: { $0.id == goalId }),
+              let taskIdx = savedGoals[entryIdx].state.tasks.firstIndex(where: { $0.id == taskId }) else { return }
+        var entry = savedGoals[entryIdx]
+        entry.state.tasks[taskIdx].scheduledDate = date
+        entry.state.tasks[taskIdx].scheduledTime = time
+        savedGoals[entryIdx] = entry
+        if activeGoalId == goalId, let localIdx = state.tasks.firstIndex(where: { $0.id == taskId }) {
+            state.tasks[localIdx].scheduledDate = date
+            state.tasks[localIdx].scheduledTime = time
+        }
+        save()
+    }
+
+    /// 专注/任务完成时用于即时反馈：刚完成的任务所属里程碑若有未领取阶段奖励则返回描述；并返回距终极奖励还差几步（未完成里程碑数）
+    func completionFeedbackFor(goalId: String, taskId: String) -> (stageRewardDescription: String?, stepsToFinalReward: Int?) {
+        guard let entry = savedGoals.first(where: { $0.id == goalId }) else { return (nil, nil) }
+        let st = entry.state
+        guard let task = st.tasks.first(where: { $0.id == taskId }),
+              let m = st.milestones.first(where: { $0.id == task.milestoneId }) else { return (nil, nil) }
+        let stageDesc: String? = {
+            let milestoneComplete = st.tasks.contains(where: { $0.milestoneId == task.milestoneId && $0.type == .main && $0.status == .completed })
+            guard milestoneComplete, let sr = m.stageReward, !sr.isClaimed else { return nil }
+            return sr.description
+        }()
+        let stepsToFinal = st.milestones.filter { ms in
+            !st.tasks.contains(where: { $0.milestoneId == ms.id && $0.type == .main && $0.status == .completed })
+        }.count
+        return (stageDesc, stepsToFinal > 0 ? stepsToFinal : nil)
     }
 }

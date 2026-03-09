@@ -167,7 +167,7 @@ struct StoryReadingView: View {
                             Text(store.state.taskSuccessCount >= store.state.taskFailureCount ? "恭喜通关！主角一路高歌，新的冒险即将开启..." : "局势不利，但故事尚未终章。重整旗鼓，再来一战！")
                                 .font(.caption)
                                 .foregroundStyle(AppTheme.secondaryText)
-                            if let goalId = store.activeGoalId, store.isGoalComplete(goalId: goalId), let entry = store.activeEntry, let reward = entry.finalReward {
+                            if let goalId = store.activeGoalId, store.isGoalComplete(goalId: goalId), let entry = store.activeEntry, entry.isGoalDecomposition, let reward = entry.finalReward {
                                 finalRewardCard(goalId: goalId, reward: reward)
                             }
                         }

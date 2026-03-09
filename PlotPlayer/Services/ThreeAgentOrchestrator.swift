@@ -173,18 +173,8 @@ enum ThreeAgentOrchestrator {
             """
         }
 
-        // 奖励模板
-        let defaultRewards: String
-        switch genre {
-        case .urbanRomance:
-            defaultRewards = "**奖励**：专注时间+25分钟，影响力+10"
-        case .wuxia:
-            defaultRewards = "**奖励**：专注时间+25分钟，内功修为+10"
-        case .magicAcademy:
-            defaultRewards = "**奖励**：专注时间+25分钟，魔法亲和力+10"
-        case .historical:
-            defaultRewards = "**奖励**：专注时间+25分钟，学识声望+10"
-        }
+        // 奖励模板：统一专注时间+专注币
+        let defaultRewards = "**奖励**：专注时间+25分钟，获得 2 专注币"
 
         return """
         你是「专注羊」的故事大师。用户完成专注任务后，根据结果续写一段**极度沉浸式、张力十足**的剧情。
@@ -351,7 +341,7 @@ enum ThreeAgentOrchestrator {
         }
 
         let summary = (json["narrativeSummary"] as? String)
-        let rewards = (json["focusRewards"] as? String) ?? "**奖励**：专注时间+25分钟，影响力+10"
+        let rewards = (json["focusRewards"] as? String) ?? "**奖励**：专注时间+25分钟，获得 2 专注币"
         let hook = (json["nextChapterHook"] as? String)
 
         #if DEBUG
@@ -993,14 +983,14 @@ enum NarrativeCreatorAgent {
         - 每个加粗必须是完整句子或完整的分句，不是单个词
 
         【focusRewards 生成要求】
-        \(success ? "必须使用实际专注时间：\(actualMinutes)分钟。格式：**奖励**：专注时间+\(actualMinutes)分钟，\(rewards.first ?? "影响力")+10，解锁隐藏支线，\(rewards.count > 1 ? rewards[1] : "声望")+5" : "格式：**惩罚**：\(rewards.first ?? "好感度")-3，\(rewards.count > 1 ? rewards[1] : "对手值")+8。挽回任务：完成1个专注任务")
+        \(success ? "必须使用实际专注时间：\(actualMinutes)分钟。专注币=max(1, 分钟数/15)。格式：**奖励**：专注时间+\(actualMinutes)分钟，获得 \(max(1, actualMinutes/15)) 专注币" : "格式：**惩罚**：未获得专注币。挽回任务：完成1个专注任务可获得专注币")
 
         【返回严格JSON格式】
         你必须返回以下格式的JSON，不要包含任何其他文字：
         {
             "narrative": "完整故事文本，500-700字，分段用\\n\\n。⚠️ 重要：narrative中不能包含任何奖励或惩罚内容，奖励信息单独放在focusRewards字段中。用**加粗完整句子**标记25-35处关键内容（约占全文20%）",
             "narrativeSummary": "100字内的情感转折概要",
-            "focusRewards": "\(success ? "**奖励**：专注时间+\(actualMinutes)分钟，\(rewards.first ?? "影响力")+10，解锁隐藏支线，\(rewards.count > 1 ? rewards[1] : "声望")+5" : "**惩罚**：\(rewards.first ?? "好感度")-3，\(rewards.count > 1 ? rewards[1] : "对手值")+8。挽回任务：完成1个专注任务")",
+            "focusRewards": "\(success ? "**奖励**：专注时间+\(actualMinutes)分钟，获得 \(max(1, actualMinutes/15)) 专注币" : "**惩罚**：未获得专注币。挽回任务：完成1个专注任务可获得专注币")",
             "nextChapterHook": "80-100字的悬念引子"
         }
 
@@ -1294,7 +1284,7 @@ enum NarrativeCreatorAgent {
     }
 
     private static func defaultRewards() -> String {
-        return "**奖励**：专注时间+25分钟，影响力+10"
+        return "**奖励**：专注时间+25分钟，获得 2 专注币"
     }
 
     /// 根据标签动态生成奖励文案（而不是使用固定模板）

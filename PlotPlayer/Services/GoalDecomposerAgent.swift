@@ -290,7 +290,13 @@ enum GoalDecomposerAgent {
                     "systemPrompt": "与剧情相关的系统提示（20字内）。必须贴合故事人物和当前剧情，禁止使用通用模板。"
                 },
                 ...总共6-8个里程碑...
-            ]
+            ],
+            "recommendedFinalReward": "完成此大目标后用户给自己的奖励建议，如：买一台 iPad、吃一顿大餐（10字内）",
+            "recommendedChapterRewards": {
+                "第一章 四字名": "该章完成后的阶段奖励建议，如：一杯奶茶、看电影（8字内）",
+                "第二章 四字名": "...",
+                ...每章一个...
+            }
         }
 
         【质量检查清单】
@@ -530,6 +536,10 @@ enum GoalDecomposerAgent {
             )
         }
 
+        let recommendedFinalReward = (json["recommendedFinalReward"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let recommendedChapterRewardsRaw = json["recommendedChapterRewards"] as? [String: Any]
+        let recommendedChapterRewards: [String: String]? = recommendedChapterRewardsRaw?.compactMapValues { $0 as? String }.filter { !$0.value.isEmpty }
+
         #if DEBUG
         print("[GoalDecomposer] ✅ 故事构建成功: \(title), \(milestones.count)个里程碑")
         #endif
@@ -542,7 +552,9 @@ enum GoalDecomposerAgent {
             protagonistIntro: protagonistIntro,
             openingNarrative: openingNarrative,
             climax: climax,
-            milestones: milestones
+            milestones: milestones,
+            recommendedFinalReward: recommendedFinalReward?.isEmpty == true ? nil : recommendedFinalReward,
+            recommendedChapterRewards: recommendedChapterRewards
         )
     }
 
@@ -784,7 +796,9 @@ enum GoalDecomposerAgent {
             protagonistIntro: finalProtagonistIntro,
             openingNarrative: finalOpeningNarrative,
             climax: finalClimax,
-            milestones: milestones
+            milestones: milestones,
+            recommendedFinalReward: nil,
+            recommendedChapterRewards: nil
         )
     }
 

@@ -109,6 +109,10 @@ struct Task: Identifiable, Codable, Equatable {
     var scheduledTime: String?
     var status: TaskStatus
     var progressMinutes: Int?
+    /// 用户为当前任务补充的「这次实际要做的事」
+    var realActionNote: String? = nil
+    /// 用户给任务打的专注标签（写作/阅读/运动等）
+    var tags: [String] = []
 }
 
 // MARK: - User & Stats
@@ -275,9 +279,12 @@ struct GeneratedStory: Codable {
     var climax: String
     var milestones: [GeneratedMilestone]
     var tags: [String]  // 用户选择的故事标签，如"校园爱情"、"豪门霸总"等
+    /// AI 推荐的完成大目标后的最终奖励（如：买一台 iPad）
+    var recommendedFinalReward: String?
+    /// AI 推荐的每章阶段奖励（章节标题 -> 奖励描述，如 "第一章 序幕" -> "一杯奶茶"）
+    var recommendedChapterRewards: [String: String]?
 
-    // 临时解决方案：为了向后兼容，添加一个初始化器
-    init(title: String, synopsis: String, location: String, storyBackground: String, protagonistIntro: String, openingNarrative: String, climax: String, milestones: [GeneratedMilestone], tags: [String] = []) {
+    init(title: String, synopsis: String, location: String, storyBackground: String, protagonistIntro: String, openingNarrative: String, climax: String, milestones: [GeneratedMilestone], tags: [String] = [], recommendedFinalReward: String? = nil, recommendedChapterRewards: [String: String]? = nil) {
         self.title = title
         self.synopsis = synopsis
         self.location = location
@@ -287,5 +294,7 @@ struct GeneratedStory: Codable {
         self.climax = climax
         self.milestones = milestones
         self.tags = tags
+        self.recommendedFinalReward = recommendedFinalReward
+        self.recommendedChapterRewards = recommendedChapterRewards
     }
 }

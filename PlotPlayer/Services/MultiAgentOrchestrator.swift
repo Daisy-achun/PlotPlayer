@@ -550,25 +550,16 @@ enum NarrativeWeaverAgent {
         immersionEnhanced: ImmersionEnhancement,
         input: StoryContinuatorInput
     ) async -> StoryContinuatorOutput? {
-        // 根据标签动态生成奖励类型（而不是使用固定的genre模板）
-        let rewardTypes = generateDynamicRewardTypes(
-            tags: input.tags,
-            genre: input.genre,
-            success: input.success
-        )
         let actualMinutes = input.actualMinutes
+        let coins = max(1, actualMinutes / 15)
 
         let focusRewardsInstruction = input.success ? """
         - **必须使用实际专注时间**：\(actualMinutes)分钟（不是计划时间）
-        - 根据故事类型「\(input.genre.displayName)」生成相关奖励
-        - 奖励类型：专注时间+\(actualMinutes)分钟、\(rewardTypes.joined(separator: "、"))
-        - 格式：**奖励**：专注时间+\(actualMinutes)分钟，\(rewardTypes.first ?? "影响力")+10，解锁隐藏支线「\(input.genre == .urbanRomance ? "总裁办公室夜谈" : input.genre == .wuxia ? "师父秘传" : input.genre == .magicAcademy ? "院长密室" : "老者书房")」，\(rewardTypes[1] ?? "声望")+5
-        - 长度：15-25字，简洁有力
+        - 格式（严格）：**奖励**：专注时间+\(actualMinutes)分钟，获得 \(coins) 专注币
+        - 长度：20字以内
         """ : """
-        - 根据故事类型「\(input.genre.displayName)」生成相关惩罚
-        - 惩罚类型：\(rewardTypes.joined(separator: "、"))
-        - 格式：**惩罚**：\(rewardTypes.first ?? "好感度")-3，\(rewardTypes[1] ?? "对手值")+8。挽回任务：需完成1个专注任务挽回
-        - 长度：20-30字，简洁有力
+        - 格式（严格）：**惩罚**：未获得专注币。挽回任务：完成1个专注任务可获得专注币
+        - 长度：25字以内
         """
 
         let systemPrompt = """

@@ -456,7 +456,7 @@ struct ExperienceLifeView: View {
                 result = StoryGeneratorService.generateStory(goal: goal, genre: genre, tags: tags)
             }
             generated = result
-            store.setGeneratedStory(result, genre: genre, protagonistName: "你")
+            store.setGeneratedStory(result, genre: genre, protagonistName: "你", isGoalDecomposition: false)
             step = .opening
             isGenerating = false
         }

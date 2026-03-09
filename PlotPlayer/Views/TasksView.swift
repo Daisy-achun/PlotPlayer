@@ -12,6 +12,10 @@ struct TasksView: View {
     @State private var focusTaskId: TaskNav?
     @State private var editingStageRewardMilestoneId: String?
     @State private var stageRewardEditText = ""
+    @State private var scheduleTaskId: String?
+    @State private var scheduleDate: Date = Date()
+    @State private var scheduleTime: String = "09:00"
+    @State private var scheduleReminderEnabled = true
     private struct TaskNav: Identifiable, Hashable { let id: String }
 
     /// 选中故事的状态
@@ -233,8 +237,8 @@ struct TasksView: View {
                         .foregroundStyle(AppTheme.mutedText)
                 }
 
-                // 大目标最终奖励（若已设置）：展示进度或已领取
-                if let entry = store.savedGoals.first(where: { $0.id == goalId }), let reward = entry.finalReward {
+                // 大目标最终奖励（仅目标拆解且已设置时展示）
+                if let entry = store.savedGoals.first(where: { $0.id == goalId }), entry.isGoalDecomposition, let reward = entry.finalReward {
                     finalRewardSummaryCard(goalId: goalId, reward: reward, isComplete: store.isGoalComplete(goalId: goalId))
                 }
 
@@ -303,8 +307,13 @@ struct TasksView: View {
                 .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
 
-                // 阶段奖励：每个里程碑可设奖励，完成后可领取
-                stageRewardsSection(goalId: goalId)
+                // 阶段奖励：仅目标拆解有；按章节展示（每章一个阶段奖励）
+                if let entry = store.savedGoals.first(where: { $0.id == goalId }), entry.isGoalDecomposition {
+                    stageRewardsSection(goalId: goalId)
+                }
+
+                // 建议日期与提醒（Phase 4）
+                scheduleSection(goalId: goalId)
             }
             .padding()
             .padding(.bottom, 32)
@@ -313,6 +322,109 @@ struct TasksView: View {
         .sheet(isPresented: Binding(get: { editingStageRewardMilestoneId != nil }, set: { if !$0 { editingStageRewardMilestoneId = nil } })) {
             if let mid = editingStageRewardMilestoneId {
                 stageRewardEditSheet(goalId: goalId, milestoneId: mid)
+            }
+        }
+        .sheet(isPresented: Binding(get: { scheduleTaskId != nil }, set: { if !$0 { scheduleTaskId = nil } })) {
+            if let tid = scheduleTaskId, let t = tasks.first(where: { $0.id == tid }) {
+                scheduleEditSheet(goalId: goalId, task: t)
+            }
+        }
+    }
+
+    private func scheduleSection(goalId: String) -> some View {
+        let pending = mainTasksPending + revengeTasksPending
+        guard !pending.isEmpty else { return AnyView(EmptyView()) }
+        return AnyView(
+            VStack(alignment: .leading, spacing: 0) {
+                Text("建议日期与提醒")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(AppTheme.primaryText)
+                    .padding()
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(pending) { task in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(task.title)
+                                    .font(.subheadline)
+                                    .foregroundStyle(AppTheme.primaryText)
+                                    .lineLimit(1)
+                                if let d = task.scheduledDate {
+                                    Text("\(d)\(task.scheduledTime.map { " \($0)" } ?? "")")
+                                        .font(.caption2)
+                                        .foregroundStyle(AppTheme.mutedText)
+                                } else {
+                                    Text("未设置")
+                                        .font(.caption2)
+                                        .foregroundStyle(AppTheme.mutedText)
+                                }
+                            }
+                            Spacer()
+                            Button("设置") {
+                                scheduleTaskId = task.id
+                                let df = DateFormatter()
+                                df.dateFormat = "yyyy-MM-dd"
+                                scheduleDate = task.scheduledDate.flatMap { df.date(from: $0) } ?? Date()
+                                scheduleTime = task.scheduledTime ?? "09:00"
+                            }
+                            .font(.caption)
+                            .buttonStyle(.bordered)
+                            .tint(AppTheme.primary)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 12)
+            }
+            .background(AppTheme.cardBackground)
+            .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+        )
+    }
+
+    private func scheduleEditSheet(goalId: String, task: Task) -> some View {
+        let df = DateFormatter()
+        df.dateFormat = "yyyy-MM-dd"
+        let tf = DateFormatter()
+        tf.dateFormat = "HH:mm"
+        return NavigationStack {
+            Form {
+                Section {
+                    DatePicker("建议日期", selection: $scheduleDate, displayedComponents: .date)
+                }
+                Section {
+                    HStack {
+                        Text("提醒时间")
+                        TextField("09:00", text: $scheduleTime)
+                            .keyboardType(.numbersAndPunctuation)
+                    }
+                } header: {
+                    Text("到点提醒")
+                } footer: {
+                    Text("保存后将设置本地通知，在指定日期和时间提醒你。")
+                }
+            }
+            .navigationTitle("建议日期与提醒")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { scheduleTaskId = nil }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        let dateStr = df.string(from: scheduleDate)
+                        let timeStr = scheduleTime.isEmpty ? nil : scheduleTime
+                        store.setTaskSchedule(goalId: goalId, taskId: task.id, date: dateStr, time: timeStr)
+                        if scheduleReminderEnabled {
+                            TaskReminderService.requestAuthorization { granted in
+                                if granted {
+                                    TaskReminderService.scheduleReminder(taskId: task.id, title: task.title, date: scheduleDate, time: timeStr)
+                                }
+                            }
+                        }
+                        scheduleTaskId = nil
+                    }
+                }
             }
         }
     }
@@ -347,19 +459,30 @@ struct TasksView: View {
         }
     }
 
+    /// 按章节聚合：每章只展示一个阶段奖励（取该章第一个里程碑）
+    private var chaptersWithFirstMilestone: [(chapterTitle: String, milestone: Milestone)] {
+        var seen = Set<String>()
+        return activeState.milestones.compactMap { m in
+            guard !seen.contains(m.chapterTitle) else { return nil }
+            seen.insert(m.chapterTitle)
+            return (m.chapterTitle, m)
+        }
+    }
+
     private func stageRewardsSection(goalId: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("阶段奖励")
+            Text("阶段奖励（每章一个）")
                 .font(.subheadline.bold())
                 .foregroundStyle(AppTheme.primaryText)
                 .padding()
             VStack(alignment: .leading, spacing: 12) {
-                ForEach(activeState.milestones) { m in
+                ForEach(chaptersWithFirstMilestone, id: \.milestone.id) { item in
+                    let m = item.milestone
                     let isComplete = store.isMilestoneComplete(goalId: goalId, milestoneId: m.id)
                     let reward = m.stageReward
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(m.chapterTitle)
+                            Text(item.chapterTitle)
                                 .font(.caption.bold())
                                 .foregroundStyle(AppTheme.primaryText)
                             if let r = reward {

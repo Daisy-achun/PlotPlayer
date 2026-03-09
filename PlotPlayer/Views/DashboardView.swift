@@ -40,6 +40,11 @@ struct DashboardView: View {
     }
     private var currentTask: Task? { todayTasks.first { $0.status == .inProgress } }
     private var pendingTasks: [Task] { todayTasks.filter { $0.status == .pending } }
+    /// 用于今日/本周视图：无排期时展示当前目标的前几项任务
+    private var tasksForDisplay: [Task] {
+        if !todayTasks.isEmpty { return todayTasks }
+        return Array(store.state.tasks.prefix(5))
+    }
 
     var body: some View {
         NavigationStack(path: $createPath) {
@@ -67,6 +72,12 @@ struct DashboardView: View {
                 .listRowBackground(AppTheme.cardBackground)
                 .listRowSeparator(.hidden)
                 Section {
+                    todayTimelineCard
+                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                        .listRowBackground(AppTheme.cardBackground)
+                        .listRowSeparator(.hidden)
+                }
+                Section {
                     todayFocusCard
                         .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                         .listRowBackground(AppTheme.cardBackground)
@@ -80,6 +91,12 @@ struct DashboardView: View {
                 }
                 Section {
                     taskStatsCard
+                        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                        .listRowBackground(AppTheme.cardBackground)
+                        .listRowSeparator(.hidden)
+                }
+                Section {
+                    monthSummaryCard
                         .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                         .listRowBackground(AppTheme.cardBackground)
                         .listRowSeparator(.hidden)
@@ -180,8 +197,17 @@ struct DashboardView: View {
 
     private var expBar: some View {
         let exp = userProfileStore.experience
-        let nextLevelExp = userProfileStore.level * 100
-        let pct = min(1.0, Double(exp % 100) / 100)
+        let lvl = userProfileStore.level
+        let currentFloor = userProfileStore.expThreshold(for: lvl)
+        let nextFloor: Int
+        if lvl >= UserProfileStore.maxLevel {
+            nextFloor = currentFloor
+        } else {
+            nextFloor = userProfileStore.expThreshold(for: lvl + 1)
+        }
+        let gainedInLevel = max(0, exp - currentFloor)
+        let neededInLevel = max(1, nextFloor - currentFloor)
+        let pct = lvl >= UserProfileStore.maxLevel ? 1.0 : min(1.0, Double(gainedInLevel) / Double(neededInLevel))
         return VStack(alignment: .leading, spacing: 4) {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
@@ -193,9 +219,15 @@ struct DashboardView: View {
                 }
             }
             .frame(height: 8)
-            Text("EXP: \(exp)/\(nextLevelExp)")
-                .font(.caption2)
-                .foregroundStyle(AppTheme.mutedText)
+            if lvl >= UserProfileStore.maxLevel {
+                Text("Lv.\(lvl) · EXP: \(exp)（已满级）")
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.mutedText)
+            } else {
+                Text("Lv.\(lvl) · EXP: \(exp)/\(nextFloor)")
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.mutedText)
+            }
         }
     }
 
@@ -270,6 +302,137 @@ struct DashboardView: View {
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
     }
 
+    /// 今日学习时间线（简约预览），点击进入完整时间线
+    private var todayTimelineCard: some View {
+        NavigationLink {
+            LearningTimelineView()
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("今日学习时间线")
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.primaryText)
+                    Spacer()
+                    let totalMinutes = todaySessions.reduce(0) { $0 + Int($1.end.timeIntervalSince($1.start) / 60) }
+                    Text(totalMinutes > 0 ? "\(totalMinutes / 60)h \(totalMinutes % 60)min" : "尚未开始")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.mutedText)
+                }
+                if todaySessions.isEmpty {
+                    Text("今天还没有专注，可以先定一个 25 分钟小目标～")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.mutedText)
+                        .padding(.vertical, 4)
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(todaySessions.prefix(3)) { session in
+                            HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("\(timeString(session.start)) ~ \(timeString(session.end))")
+                                        .font(.caption)
+                                        .foregroundStyle(AppTheme.secondaryText)
+                                    // 黑色主标题：优先使用用户选择的标签，其次是实际输入的行动名称，最后才是剧情任务名
+                                    let tagTitle = (session.tags ?? []).joined(separator: " · ")
+                                    Text(tagTitle.isEmpty ? (session.realActionNote ?? session.taskTitle ?? "专注任务")
+                                                          : tagTitle)
+                                        .font(.subheadline)
+                                        .foregroundStyle(AppTheme.primaryText)
+                                        .lineLimit(1)
+                                }
+                                Spacer()
+                                let duration = Int(session.end.timeIntervalSince(session.start) / 60)
+                                Text("\(duration)m")
+                                    .font(.caption2)
+                                    .foregroundStyle(AppTheme.mutedText)
+                            }
+                            .padding(.vertical, 2)
+                        }
+                        if todaySessions.count > 3 {
+                            Text("查看更多时间线…")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.mutedText)
+                        }
+                    }
+                }
+            }
+            .padding()
+            .background(AppTheme.cardBackground)
+            .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var todaySessions: [FocusSessionRecord] {
+        let fmt = DateFormatter()
+        fmt.dateFormat = "yyyy-MM-dd"
+        let key = fmt.string(from: Date())
+        return (userProfileStore.profile.focusSessions[key] ?? []).sorted { $0.start < $1.start }
+    }
+
+    private func timeString(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        return f.string(from: date)
+    }
+
+    // MARK: - 月视图预览卡片
+    private var monthSummaryCard: some View {
+        NavigationLink {
+            ScheduleMonthView()
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("本月日程（月视图）")
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.primaryText)
+                    Spacer()
+                    Text(monthLabel)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.mutedText)
+                }
+                // 在首页卡片中直接嵌入一份当月日历的简约预览
+                MonthCalendarPreview()
+                    .frame(height: 220)
+            }
+            .padding()
+            .background(AppTheme.cardBackground)
+            .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var monthLabel: String {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy年M月"
+        return f.string(from: Date())
+    }
+
+    private var monthTotalMinutes: Int {
+        let cal = Calendar.current
+        let today = Date()
+        let comps = cal.dateComponents([.year, .month], from: today)
+        let start = cal.date(from: comps) ?? today
+        let range = cal.range(of: .day, in: .month, for: start) ?? 1..<1
+        return range.reduce(0) { acc, day in
+            let d = cal.date(byAdding: .day, value: day - 1, to: start) ?? start
+            return acc + userProfileStore.focusMinutes(on: d)
+        }
+    }
+
+    private var monthTotalTasks: Int {
+        let cal = Calendar.current
+        let today = Date()
+        let comps = cal.dateComponents([.year, .month], from: today)
+        let start = cal.date(from: comps) ?? today
+        let range = cal.range(of: .day, in: .month, for: start) ?? 1..<1
+        return range.reduce(0) { acc, day in
+            let d = cal.date(byAdding: .day, value: day - 1, to: start) ?? start
+            return acc + userProfileStore.tasksCompleted(on: d)
+        }
+    }
+
     private var todayFocusCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("今日专注")
@@ -305,12 +468,18 @@ struct DashboardView: View {
 
     private var focusQualityData: [FocusQualityPoint] { userProfileStore.focusQualityData }
 
-    /// 周专注分钟数柱状图（近 7 天）
+    /// 周专注分钟数柱状图（近 7 天）+ 本周任务完成数
     private var weeklyFocusChartCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("本周专注时长")
-                .font(.headline)
-                .foregroundStyle(AppTheme.primaryText)
+            HStack {
+                Text("本周专注")
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.primaryText)
+                Spacer()
+                Text("本周完成 \(userProfileStore.weeklyTasksCompletedCount) 个任务")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.mutedText)
+            }
             Text("近 7 天每日专注分钟数")
                 .font(.caption)
                 .foregroundStyle(AppTheme.mutedText)
@@ -340,9 +509,15 @@ struct DashboardView: View {
                 }
                 HStack(spacing: 16) {
                     statItem(title: "任务完成", value: "\(userProfileStore.totalTasksCompletedCount)", unit: "个")
-                    statItem(title: "累计专注", value: "\(userProfileStore.experience)", unit: "EXP")
-                    statItem(title: "连续天数", value: "\(userProfileStore.streakDays)", unit: "天")
+                    statItem(title: "专注成功", value: "\(userProfileStore.focusSuccessCount)", unit: "次")
+                    statItem(title: "专注失败", value: "\(userProfileStore.focusFailureCount)", unit: "次")
                 }
+                let avg = userProfileStore.averageDailyFocusMinutes
+                let avgHours = avg / 60
+                let avgMinutes = avg % 60
+                Text("日均专注时长：\(avgHours)小时\(avgMinutes)分")
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.mutedText)
             }
             .padding()
             .background(AppTheme.cardBackground)
@@ -353,6 +528,31 @@ struct DashboardView: View {
         .sheet(isPresented: $showTaskHistory) {
             TaskHistoryView()
         }
+    }
+
+    /// 学习时间线入口（移动到首页）
+    private var learningTimelineEntry: some View {
+        NavigationLink {
+            LearningTimelineView()
+        } label: {
+            HStack {
+                Text("学习时间线")
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.primaryText)
+                Spacer()
+                Text("按日查看专注与任务")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.mutedText)
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.mutedText)
+            }
+            .padding()
+            .background(AppTheme.cardBackground)
+            .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+        }
+        .buttonStyle(.plain)
     }
 
     private func statItem(title: String, value: String, unit: String) -> some View {

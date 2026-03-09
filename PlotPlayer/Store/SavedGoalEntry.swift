@@ -14,10 +14,12 @@ struct SavedGoalEntry: Codable, Identifiable {
     var createdAt: Date
     var isPinned: Bool
     var openingImageData: Data?
-    /// 大目标完成后的最终奖励（用户设定，完成后可标记已领取）
+    /// 大目标完成后的最终奖励（仅目标拆解可设置；体验人生无）
     var finalReward: GoalReward?
+    /// 是否为目标拆解生成的冒险（仅此类才有阶段奖励与最终奖励）
+    var isGoalDecomposition: Bool
 
-    init(id: String, goalTitle: String, state: StoryState, createdAt: Date = Date(), isPinned: Bool = false, openingImageData: Data? = nil, finalReward: GoalReward? = nil) {
+    init(id: String, goalTitle: String, state: StoryState, createdAt: Date = Date(), isPinned: Bool = false, openingImageData: Data? = nil, finalReward: GoalReward? = nil, isGoalDecomposition: Bool = true) {
         self.id = id
         self.goalTitle = goalTitle
         self.state = state
@@ -25,10 +27,11 @@ struct SavedGoalEntry: Codable, Identifiable {
         self.isPinned = isPinned
         self.openingImageData = openingImageData
         self.finalReward = finalReward
+        self.isGoalDecomposition = isGoalDecomposition
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, goalTitle, state, createdAt, isPinned, openingImageData, finalReward
+        case id, goalTitle, state, createdAt, isPinned, openingImageData, finalReward, isGoalDecomposition
     }
 
     init(from decoder: Decoder) throws {
@@ -40,6 +43,7 @@ struct SavedGoalEntry: Codable, Identifiable {
         isPinned = try c.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         openingImageData = try c.decodeIfPresent(Data.self, forKey: .openingImageData)
         finalReward = try c.decodeIfPresent(GoalReward.self, forKey: .finalReward)
+        isGoalDecomposition = try c.decodeIfPresent(Bool.self, forKey: .isGoalDecomposition) ?? true
     }
 
     func encode(to encoder: Encoder) throws {
@@ -51,5 +55,6 @@ struct SavedGoalEntry: Codable, Identifiable {
         try c.encode(isPinned, forKey: .isPinned)
         try c.encodeIfPresent(openingImageData, forKey: .openingImageData)
         try c.encodeIfPresent(finalReward, forKey: .finalReward)
+        try c.encode(isGoalDecomposition, forKey: .isGoalDecomposition)
     }
 }

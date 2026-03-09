@@ -407,25 +407,18 @@ enum StoryContinuatorAgent {
             """
         }
 
-        // 添加奖励生成要求
+        // 添加奖励生成要求：统一为专注时间+专注币
+        let coins = max(1, input.actualMinutes / 15)
         let focusRewardsRequirement = input.success ? """
         【focusRewards 要求 - 极其重要！】
         - 必须使用实际专注时间：\(input.actualMinutes)分钟
-        - ⚠️ **禁止使用固定人名**（如"顾寒沉"、"林绿茶"等），必须根据故事内容使用描述性称呼
-        - 奖励内容必须与**当前故事情节、人物、场景**完全对应
-        - 使用故事中的实际人物关系（如：总裁/对手/师父/教授/长者等）
-        - 奖励类型包括：专注时间+\(input.actualMinutes)分钟、\(rewardTypes.joined(separator: "、"))
-        - 解锁内容必须与故事类型相关（如：都市→办公室夜谈；武侠→秘传心法；魔法→院长密室；历史→老者书房）
-        - 格式：**奖励**：专注时间+X分钟，[实际人物]好感度/认可+10，[对手]声望压制+5，解锁支线「[与故事相关的场景]」
-        - 长度：20-35字，必须包含具体数值和人物
+        - 专注币计算：max(1, 分钟数/15)，本次为 \(coins) 专注币
+        - 格式（严格）：**奖励**：专注时间+\(input.actualMinutes)分钟，获得 \(coins) 专注币
+        - 长度：20字以内
         """ : """
         【focusRewards 要求 - 极其重要！】
-        - ⚠️ **禁止使用固定人名**，必须根据故事内容使用描述性称呼
-        - 惩罚内容必须与**当前故事情节、人物、场景**完全对应
-        - 使用故事中的实际人物关系（如：总裁/对手/师父/教授/长者等）
-        - 惩罚类型包括：\(rewardTypes.joined(separator: "、"))
-        - 格式：**惩罚**：[实际人物]好感度/认可-3，[对手]得意值+8。挽回任务：需完成1个专注任务
-        - 长度：25-35字，必须包含具体数值和人物
+        - 格式（严格）：**惩罚**：未获得专注币。挽回任务：完成1个专注任务可获得专注币
+        - 长度：25字以内
         """
 
         prompt += focusRewardsRequirement
@@ -436,7 +429,7 @@ enum StoryContinuatorAgent {
         {
             "narrative": "完整故事文本，400-550字，分段用\\n\\n。⚠️ 重要：narrative中不能包含任何奖励或惩罚内容，奖励信息单独放在focusRewards字段中。用**加粗完整句子**标记20-30处关键内容（约占全文20%）",
             "narrativeSummary": "100字内的情感转折概要",
-            "focusRewards": "\(input.success ? "奖励文案（必须使用实际专注时间\(input.actualMinutes)分钟）" : "惩罚文案")",
+            "focusRewards": "\(input.success ? "**奖励**：专注时间+\(input.actualMinutes)分钟，获得 \(max(1, input.actualMinutes/15)) 专注币" : "**惩罚**：未获得专注币。挽回任务：完成1个专注任务可获得专注币")",
             "nextChapterHook": "70-100字的悬念引子"
         }
 
@@ -581,8 +574,9 @@ enum StoryContinuatorAgent {
         print("[parseResponse] ✅ 解析成功，叙事长度: \(narrative.count)")
         #endif
 
+        let normalizedNarrative = normalizeQuotes(in: narrative.trimmingCharacters(in: .whitespacesAndNewlines))
         return StoryContinuatorOutput(
-            narrative: narrative.trimmingCharacters(in: .whitespacesAndNewlines),
+            narrative: normalizedNarrative,
             narrativeSummary: narrativeSummary?.isEmpty == false ? narrativeSummary : nil,
             focusRewards: focusRewards.trimmingCharacters(in: .whitespacesAndNewlines),
             nextChapterHook: nextChapterHook?.isEmpty == false ? nextChapterHook : nil
@@ -625,5 +619,14 @@ enum StoryContinuatorAgent {
         }
 
         return false
+    }
+
+    /// 将叙事中的引号简单规范为中文双引号（不改动其它内容）
+    private static func normalizeQuotes(in text: String) -> String {
+        // 只做最小替换：将「」替换为中文直角引号“”
+        var result = text
+        result = result.replacingOccurrences(of: "「", with: "“")
+        result = result.replacingOccurrences(of: "」", with: "”")
+        return result
     }
 }

@@ -203,7 +203,7 @@ enum StoryGeneratorService {
         case .wuxia:
             return "**大明嘉靖年间**，江湖纷争不断。武林各派明争暗斗，朝廷暗中制衡。传闻有一本失传已久的**《万象心经》**，得之者可贯通百家武学，成为一代宗师。**而你——隐世门派的后人**。无数人为此踏上修行之路。"
         case .magicAcademy:
-            return "**银月学院**，魔法世界中最古老的学府。预言记载：当**黑暗再次降临**，唯有通过系统修行成长起来的法师，才能封印邪恶。新生入学时，院长会对每个人进行**「潜质检定」**——**你将扮演被选中的那人**。"
+            return "**银月学院**，魔法世界中最古老的学府。预言记载：当**黑暗再次降临**，唯有通过系统修行成长起来的法师，才能封印邪恶。新生入学时，院长会对每个人进行**“潜质检定”**——**你将扮演被选中的那人**。"
         case .historical:
             return "你意外卷入一场**时空乱流**，醒来时已身处**古代**。史书记载的每个细节，此刻都鲜活地在你眼前上演。**你必须适应这个时代，学习、成长**，才能找到归途——或者，留下改写历史。"
         }
@@ -240,27 +240,27 @@ enum StoryGeneratorService {
         switch genre {
         case .urbanRomance:
             if tags.contains(where: { $0.contains("校园") }) {
-                return "\"**学废物资**，帮我交一下作业。」一张试卷甩在你桌上，砸中你的笔盒。你抬头，看到几个熟悉的身影嬉笑着走开。教室里有人窃窃私语，有人直接笑了出来。你握紧了手中的笔，**指节因用力而发白**。这已经不是第一次了，但今天，**你决定不再沉默**。"
+                return "“**学废物资**，帮我交一下作业。”一张试卷甩在你桌上，砸中你的笔盒。你抬头，看到几个熟悉的身影嬉笑着走开。教室里有人窃窃私语，有人直接笑了出来。你握紧了手中的笔，**指节因用力而发白**。这已经不是第一次了，但今天，**你决定不再沉默**。"
             }
             if tags.contains(where: { $0.contains("甜宠") || $0.contains("暖系") }) {
                 return "咖啡馆的门铃响起，那个熟悉的身影推门而入。他点了一杯和你一样的咖啡，坐在离你不远的角落。阳光透过窗户洒在他身上，**你低头看着书页，上面的字却一个也没看进去**。他似乎感觉到了什么，转过头来——**你们就这样再次相遇了**。"
             }
             if tags.contains(where: { $0.contains("娱乐圈") }) {
-                return "「**cut！**」导演的声音打破了片场的宁静。你站在原地，周围的工作人员开始收拾器材，没有人多看你一眼。「**连路都不会走，还想当演员？**」经纪人的声音在你身后响起，带着毫不掩饰的嘲讽。**你低头看着自己的鞋子，指节因用力捏着剧本而发白**。这是你第十八次试镜，也是第十八次失败。"
+                return "“**cut！**”导演的声音打破了片场的宁静。你站在原地，周围的工作人员开始收拾器材，没有人多看你一眼。“**连路都不会走，还想当演员？**”经纪人的声音在你身后响起，带着毫不掩饰的嘲讽。**你低头看着自己的鞋子，指节因用力捏着剧本而发白**。这是你第十八次试镜，也是第十八次失败。"
             }
             if tags.contains(where: { $0.contains("暗恋") || $0.contains("青梅") }) {
-                return "「**借过一下**。」熟悉的声音在你身后响起。你侧身，让他通过。他没有认出你，或者说，**他从来没有真正看过你**。你们曾经一起长大，曾经无话不谈，但现在，**你是他记忆里的一个影子，而他是你整个青春的主角**。你站在原地，看着他的背影渐行渐远，**今天，你决定改变这一切**。"
+                return "“**借过一下**。”熟悉的声音在你身后响起。你侧身，让他通过。他没有认出你，或者说，**他从来没有真正看过你**。你们曾经一起长大，曾经无话不谈，但现在，**你是他记忆里的一个影子，而他是你整个青春的主角**。你站在原地，看着他的背影渐行渐远，**今天，你决定改变这一切**。"
             }
             // 默认场景：根据是否有校园标签来决定
             if tags.contains(where: { $0.contains("校园") || $0.contains("学校") }) {
-                return "「**同学，你的书掉了**。」一个声音在你身后响起。你回过头，看到一个男生站在那里，手里拿着你的书。**阳光从他身后洒进来，给他的轮廓镀上了一层金边**。他微笑着说：**\"我叫林宇，大二计算机系的\"**。**你低下头，掩饰自己发烫的脸颊**。"
+                return "“**同学，你的书掉了**。”一个声音在你身后响起。你回过头，看到一个男生站在那里，手里拿着你的书。**阳光从他身后洒进来，给他的轮廓镀上了一层金边**。他微笑着说：**\"我叫林宇，大二计算机系的\"**。**你低下头，掩饰自己发烫的脸颊**。"
             }
             // 如果没有特殊标签，使用通用场景（不使用总裁等固定人物）
-            return "「**你好，请问这里是...**」你推开门，看到里面的人都在忙碌。有人抬起头看了你一眼，**你的心跳漏了一拍**。你知道，**从今天开始，一切都会不同**。"
+            return "“**你好，请问这里是...**”你推开门，看到里面的人都在忙碌。有人抬起头看了你一眼，**你的心跳漏了一拍**。你知道，**从今天开始，一切都会不同**。"
         case .wuxia:
-            return "雨夜，破庙。你坐在火堆旁，听着外面的雨声。突然，**剑气破空而来**，你本能地闪避，但还是慢了一步——**肩膀传来一阵剧痛**。你倒在地上，看到一个黑衣人站在破庙门口，手中的剑还在滴血。「**找到你了**。」他的声音冰冷，**你握紧手中的匕首，这是你唯一的武器**。你知道，今夜，**只有一个人能活着走出去**。"
+            return "雨夜，破庙。你坐在火堆旁，听着外面的雨声。突然，**剑气破空而来**，你本能地闪避，但还是慢了一步——**肩膀传来一阵剧痛**。你倒在地上，看到一个黑衣人站在破庙门口，手中的长剑还在滴血。“**找到你了。**”他的声音冰冷，**你握紧手中的长剑，这是你唯一的武器**。你知道，今夜，**只有一个人能活着走出去**。"
         case .magicAcademy:
-            return "水晶球在你手中发出微弱的光，然后——**啪**的一声，裂开了。教室里一片死寂。教授推了推眼镜，**眼神中闪过一丝失望**。「**预言中的人……是你？**」周围的同学开始窃窃私语，有人直接笑出了声。**你站在原地，手心还残留着水晶球的碎片**。院长说过，被选中的人将拯救世界，但此刻，**你只想找个地洞钻进去**。"
+            return "水晶球在你手中发出微弱的光，然后——**啪**的一声，裂开了。教室里一片死寂。教授推了推眼镜，**眼神中闪过一丝失望**。“**预言中的人……是你？**”周围的同学开始窃窃私语，有人直接笑出了声。**你站在原地，手心还残留着水晶球的碎片**。院长说过，被选中的人将拯救世界，但此刻，**你只想找个地洞钻进去**。"
         case .historical:
             return "你醒来的时候，发现自己躺在一张陌生的木床上。**房间里的一切都是古色古香的**——铜镜、木桌、青花瓷瓶。你坐起来，头痛欲裂。记忆中的最后一幕，是**那场车祸，刺耳的刹车声，挡风玻璃碎裂的瞬间**。但现在你还活着，**只是——你不在原来的时代了**。门外传来脚步声，**你迅速躺回床上，假装还在熟睡**。"
         }
@@ -293,9 +293,9 @@ enum StoryGeneratorService {
             } else {
                 return "距离重要任务还有\(hours)。你需要完成\(milestone)。"
             }
-        case .wuxia: return "师父限定时限。你需在今日完成「\(milestone)」的精修。"
-        case .magicAcademy: return "教授布置 deadline。你需在今日掌握「\(milestone)」的精髓。"
-        case .historical: return "老者明日考校。你需在今日领会「\(milestone)」的要领。"
+        case .wuxia: return "师父限定时限。你需在今日完成“\(milestone)”的精修。"
+        case .magicAcademy: return "教授布置 deadline。你需在今日掌握“\(milestone)”的精髓。"
+        case .historical: return "老者明日考校。你需在今日领会“\(milestone)”的要领。"
         }
     }
 
@@ -308,37 +308,37 @@ enum StoryGeneratorService {
         case .urbanRomance:
             if hasSchoolTag {
                 return [
-                    TaskVariant(missionTitle: "轻量·速成「\(s)」初版", missionBrief: "室友刚调侃你\"只会拖延\"。十分钟，速成「\(s)」初版，证明自己。", successNarrative: urbanSuccess(10), failureNarrative: urbanFailure(10), estimatedMinutes: 10, difficulty: 1),
-                    TaskVariant(missionTitle: "标准·完成「\(s)」核心", missionBrief: "考试倒计时。二十五分钟完成「\(s)」核心。这是拿高分的必经之路。", successNarrative: urbanSuccess(25), failureNarrative: urbanFailure(25), estimatedMinutes: 25, difficulty: 2),
-                    TaskVariant(missionTitle: "深入·「\(s)」完美呈现", missionBrief: "「\(s)」决定期末成绩。四十分钟全神贯注。赢则获得认可；输则重修课程。", successNarrative: urbanSuccess(40), failureNarrative: urbanFailure(40), estimatedMinutes: 40, difficulty: 3),
+                    TaskVariant(missionTitle: "轻量·速成“\(s)”初版", missionBrief: "室友刚调侃你\"只会拖延\"。十分钟，速成“\(s)”初版，证明自己。", successNarrative: urbanSuccess(10), failureNarrative: urbanFailure(10), estimatedMinutes: 10, difficulty: 1),
+                    TaskVariant(missionTitle: "标准·完成“\(s)”核心", missionBrief: "考试倒计时。二十五分钟完成“\(s)”核心。这是拿高分的必经之路。", successNarrative: urbanSuccess(25), failureNarrative: urbanFailure(25), estimatedMinutes: 25, difficulty: 2),
+                    TaskVariant(missionTitle: "深入·“\(s)”完美呈现", missionBrief: "“\(s)”决定期末成绩。四十分钟全神贯注。赢则获得认可；输则重修课程。", successNarrative: urbanSuccess(40), failureNarrative: urbanFailure(40), estimatedMinutes: 40, difficulty: 3),
                 ]
             } else {
                 return [
-                    TaskVariant(missionTitle: "轻量·速成「\(s)」初版", missionBrief: "同事刚质疑你\"只会拖延\"。十分钟，速成「\(s)」初版，证明实力。", successNarrative: urbanSuccess(10), failureNarrative: urbanFailure(10), estimatedMinutes: 10, difficulty: 1),
-                    TaskVariant(missionTitle: "标准·完成「\(s)」核心", missionBrief: "项目倒计时。二十五分钟完成「\(s)」核心。这是展示能力的关键时刻。", successNarrative: urbanSuccess(25), failureNarrative: urbanFailure(25), estimatedMinutes: 25, difficulty: 2),
-                    TaskVariant(missionTitle: "深入·「\(s)」完美呈现", missionBrief: "「\(s)」决定项目成败。四十分钟全神贯注。成功则获得认可；失败则前功尽弃。", successNarrative: urbanSuccess(40), failureNarrative: urbanFailure(40), estimatedMinutes: 40, difficulty: 3),
+                    TaskVariant(missionTitle: "轻量·速成“\(s)”初版", missionBrief: "同事刚质疑你\"只会拖延\"。十分钟，速成“\(s)”初版，证明实力。", successNarrative: urbanSuccess(10), failureNarrative: urbanFailure(10), estimatedMinutes: 10, difficulty: 1),
+                    TaskVariant(missionTitle: "标准·完成“\(s)”核心", missionBrief: "项目倒计时。二十五分钟完成“\(s)”核心。这是展示能力的关键时刻。", successNarrative: urbanSuccess(25), failureNarrative: urbanFailure(25), estimatedMinutes: 25, difficulty: 2),
+                    TaskVariant(missionTitle: "深入·“\(s)”完美呈现", missionBrief: "“\(s)”决定项目成败。四十分钟全神贯注。成功则获得认可；失败则前功尽弃。", successNarrative: urbanSuccess(40), failureNarrative: urbanFailure(40), estimatedMinutes: 40, difficulty: 3),
                 ]
             }
         case .wuxia:
             let base = ["入门心法", "招式精要", "内功筑基", "身法轻功", "绝学大成"][min(index, 4)]
             return [
-                TaskVariant(missionTitle: "浅尝·\(base)", missionBrief: "初涉「\(milestone)」，调息一炷香，略窥门径即可。", successNarrative: "十分钟转瞬即逝。师父微微颔首：「孺子可教。」", failureNarrative: "十分钟转瞬即逝。师父：「习武之道，贵在坚持。明日再炼。」", estimatedMinutes: 10, difficulty: 1),
-                TaskVariant(missionTitle: "精修·\(base)", missionBrief: "闭关修炼「\(milestone)」精髓，心无杂念，二刻半不得间断。", successNarrative: "二十五分钟悄然流逝。师父捋须：「\(milestone)已得其七分，假以时日，必成大器。」江湖已闻汝名。", failureNarrative: "二十五分钟悄然流逝。心神涣散，险些入魔。师父渡入真气：「休整几日再战。」", estimatedMinutes: 25, difficulty: 2),
-                TaskVariant(missionTitle: "贯通·\(base)", missionBrief: "彻悟「\(milestone)」奥义，需三刻有余，非大毅力者不可为。", successNarrative: "四十分钟的专注后。师父大喜：「吾徒当兴师门！」武林震动。", failureNarrative: "四十分钟的专注后。真气紊乱，须静养旬日。师父叹道：「欲速则不达。」", estimatedMinutes: 40, difficulty: 3),
+                TaskVariant(missionTitle: "浅尝·\(base)", missionBrief: "初涉“\(milestone)”之道，调息一炷香，略窥门径即可。", successNarrative: "十分钟转瞬即逝。师父微微颔首：“孺子可教。”", failureNarrative: "十分钟转瞬即逝。师父：“习武之道，贵在坚持。明日再炼。”", estimatedMinutes: 10, difficulty: 1),
+                TaskVariant(missionTitle: "精修·\(base)", missionBrief: "闭关修炼“\(milestone)”精髓，心无杂念，二刻半不得间断。", successNarrative: "二十五分钟悄然流逝。师父捋须：“\(milestone)已得其七分，假以时日，必成大器。”江湖已闻汝名。", failureNarrative: "二十五分钟悄然流逝。心神涣散，险些入魔。师父渡入真气：“休整几日再战。”", estimatedMinutes: 25, difficulty: 2),
+                TaskVariant(missionTitle: "贯通·\(base)", missionBrief: "彻悟“\(milestone)”奥义，需三刻有余，非大毅力者不可为。", successNarrative: "四十分钟的专注后。师父大喜：“吾徒当兴师门！”武林震动。", failureNarrative: "四十分钟的专注后。真气紊乱，须静养旬日。师父叹道：“欲速则不达。”", estimatedMinutes: 40, difficulty: 3),
             ]
         case .magicAcademy:
             let base = ["咒语入门", "元素感应", "魔阵绘制", "高阶咒文", "禁咒初探"][min(index, 4)]
             return [
-                TaskVariant(missionTitle: "初感·\(base)", missionBrief: "初涉「\(milestone)」之门，冥想一刻，与元素建立微弱的联结。", successNarrative: "十分钟转瞬即逝。魔杖微亮。教授颔首：「有缘之人。」", failureNarrative: "十分钟转瞬即逝。教授：「预言之人，亦需时日。明日再试。」", estimatedMinutes: 10, difficulty: 1),
-                TaskVariant(missionTitle: "精修·\(base)", missionBrief: "「\(milestone)」精髓，冥想二刻半，与魔法共鸣。分心则反噬。", successNarrative: "二十五分钟悄然流逝。教授起身：「掌握速度比老夫当年快三倍！」满堂哗然。", failureNarrative: "二十五分钟悄然流逝。魔力紊乱。室友递来热可可：「被选中的人，从不言弃。」", estimatedMinutes: 25, difficulty: 2),
-                TaskVariant(missionTitle: "贯通·\(base)", missionBrief: "彻悟「\(milestone)」真意，四刻冥想，非大悟性者不可为。", successNarrative: "四十分钟的专注后。院长亲临：「黑暗将因你而退散。」", failureNarrative: "四十分钟的专注后。教授：「真正的强者，必经此劫。」教授为你稳住魔力。", estimatedMinutes: 40, difficulty: 3),
+                TaskVariant(missionTitle: "初感·\(base)", missionBrief: "初涉“\(milestone)”之门，冥想一刻，与元素建立微弱的联结。", successNarrative: "十分钟转瞬即逝。魔杖微亮。教授颔首：“有缘之人。”", failureNarrative: "十分钟转瞬即逝。教授：“预言之人，亦需时日。明日再试。”", estimatedMinutes: 10, difficulty: 1),
+                TaskVariant(missionTitle: "精修·\(base)", missionBrief: "“\(milestone)”精髓，冥想二刻半，与魔法共鸣。分心则反噬。", successNarrative: "二十五分钟悄然流逝。教授起身：“掌握速度比老夫当年快三倍！”满堂哗然。", failureNarrative: "二十五分钟悄然流逝。魔力紊乱。室友递来热可可：“被选中的人，从不言弃。”", estimatedMinutes: 25, difficulty: 2),
+                TaskVariant(missionTitle: "贯通·\(base)", missionBrief: "彻悟“\(milestone)”真意，四刻冥想，非大悟性者不可为。", successNarrative: "四十分钟的专注后。院长亲临：“黑暗将因你而退散。”", failureNarrative: "四十分钟的专注后。教授：“真正的强者，必经此劫。”教授为你稳住魔力。", estimatedMinutes: 40, difficulty: 3),
             ]
         case .historical:
             let base = ["观察时代", "学习礼仪", "结交人脉", "参与事件", "关键抉择"][min(index, 4)]
             return [
-                TaskVariant(missionTitle: "略观·\(base)", missionBrief: "初涉「\(milestone)」之道，书房静阅一刻，略知其意。", successNarrative: "十分钟转瞬即逝。老者捋须：「可造之材。」", failureNarrative: "十分钟转瞬即逝。老者：「学问之道，贵在积累。明日再读。」", estimatedMinutes: 10, difficulty: 1),
-                TaskVariant(missionTitle: "深耕·\(base)", missionBrief: "研习「\(milestone)」精髓，书房二刻半，须得要领。", successNarrative: "二十五分钟悄然流逝。老者拦路：「方才见解令老夫耳目一新！师从何人？」你微微一笑——\(milestone)，已成。", failureNarrative: "二十五分钟悄然流逝。管家送茶：「老爷云：学问非一日之功。公子且歇。」", estimatedMinutes: 25, difficulty: 2),
-                TaskVariant(missionTitle: "融贯·\(base)", missionBrief: "彻悟「\(milestone)」真谛，书房四刻，方可立足此世。", successNarrative: "四十分钟的专注后。名士登门：「公子大才，他日必成大器！」", failureNarrative: "四十分钟的专注后。老者：「欲速则不达。公子且安。」", estimatedMinutes: 40, difficulty: 3),
+                TaskVariant(missionTitle: "略观·\(base)", missionBrief: "初涉“\(milestone)”之道，书房静阅一刻，略知其意。", successNarrative: "十分钟转瞬即逝。老者捋须：“可造之材。”", failureNarrative: "十分钟转瞬即逝。老者：“学问之道，贵在积累。明日再读。”", estimatedMinutes: 10, difficulty: 1),
+                TaskVariant(missionTitle: "深耕·\(base)", missionBrief: "研习“\(milestone)”精髓，书房二刻半，须得要领。", successNarrative: "二十五分钟悄然流逝。老者拦路：“方才见解令老夫耳目一新！师从何人？”你微微一笑——\(milestone)，已成。", failureNarrative: "二十五分钟悄然流逝。管家送茶：“老爷云：学问非一日之功。公子且歇。”", estimatedMinutes: 25, difficulty: 2),
+                TaskVariant(missionTitle: "融贯·\(base)", missionBrief: "彻悟“\(milestone)”真谛，书房四刻，方可立足此世。", successNarrative: "四十分钟的专注后。名士登门：“公子大才，他日必成大器！”", failureNarrative: "四十分钟的专注后。老者：“欲速则不达。公子且安。”", estimatedMinutes: 40, difficulty: 3),
             ]
         }
     }
@@ -346,20 +346,20 @@ enum StoryGeneratorService {
     private static func urbanSuccess(_ mins: Int) -> String {
         let work = "你的笔尖在数位板上飞舞，线条如同有了生命。你巧妙地将古典园林与现代极简主义融合，灵感如泉涌般爆发。"
         if mins <= 10 {
-            return "倒计时结束的提示音清脆响起，像是一场胜利的号角。\n\n这\(mins)分钟里，你仿佛进入了无人之境。外界的嘲讽、继妹的打压统统消失，\(work)\n\n「完成。」你看着屏幕上那个惊艳的雏形，**脸上终于露出了久违的轻松**。\n\n就在这时，办公室的感应门无声滑开。总裁路过，目光在你屏幕上停留三秒：「有点意思。」继妹脸色煞白。"
+            return "倒计时结束的提示音清脆响起，像是一场胜利的号角。\n\n这\(mins)分钟里，你仿佛进入了无人之境。外界的嘲讽、继妹的打压统统消失，\(work)\n\n“完成。”你看着屏幕上那个惊艳的雏形，**脸上终于露出了久违的轻松**。\n\n就在这时，办公室的感应门无声滑开。总裁路过，目光在你屏幕上停留三秒：“有点意思。”继妹脸色煞白。"
         }
         if mins <= 25 {
-            return "倒计时结束的提示音清脆响起。\n\n这\(mins)分钟里，你仿佛进入了无人之境。\(work)\n\n「完成。」你看着屏幕上那个惊艳的雏形。就在这时，总裁逆光走来，目光越过你落在屏幕上，眼底闪过一丝惊艳。他修长的手指撑在你的桌沿，俯身逼近：「这是你画的？」你抬头，不卑不亢地对视。总裁盯着你看了三秒：「继妹交上来的方案和你比，简直就是垃圾。今晚别走了，去我办公室。」继妹正好推门而入，看到这一幕，嫉妒得脸都扭曲了。"
+            return "倒计时结束的提示音清脆响起。\n\n这\(mins)分钟里，你仿佛进入了无人之境。\(work)\n\n“完成。”你看着屏幕上那个惊艳的雏形。就在这时，总裁逆光走来，目光越过你落在屏幕上，眼底闪过一丝惊艳。他修长的手指撑在你的桌沿，俯身逼近：“这是你画的？”你抬头，不卑不亢地对视。总裁盯着你看了三秒：“继妹交上来的方案和你比，简直就是垃圾。今晚别走了，去我办公室。”继妹正好推门而入，看到这一幕，嫉妒得脸都扭曲了。"
         }
-        return "倒计时结束的提示音清脆响起。这\(mins)分钟里，\(work)\n\n「完成。」总裁当众宣布：「从今天起，她是我的人。继妹，你的职位——给她。」你赢了。"
+        return "倒计时结束的提示音清脆响起。这\(mins)分钟里，\(work)\n\n“完成。”总裁当众宣布：“从今天起，她是我的人。继妹，你的职位——给她。”你赢了。"
     }
 
     private static func urbanFailure(_ mins: Int) -> String {
-        let prefix = "你本来想画画，但手机屏幕亮了一下。「就看一眼消息……」你心存侥幸。短视频一个接一个。当你猛然惊醒时，\(mins)分钟已经过去了。屏幕上依旧是一片空白，只有几个凌乱且毫无逻辑的线条。\n\n"
+        let prefix = "你本来想画画，但手机屏幕亮了一下。“就看一眼消息……”你心存侥幸。短视频一个接一个。当你猛然惊醒时，\(mins)分钟已经过去了。屏幕上依旧是一片空白，只有几个凌乱且毫无逻辑的线条。\n\n"
         if mins <= 10 {
-            return prefix + "人事路过，冷冷瞥了你一眼。继妹发来和总裁的合影，配文：「姐姐，加油哦～」"
+            return prefix + "人事路过，冷冷瞥了你一眼。继妹发来和总裁的合影，配文：“姐姐，加油哦～”"
         }
-        return prefix + "「砰！」办公室的大门被猛地推开。继妹身后跟着一脸冷漠的人事部经理。「总裁刚才路过监控室，特意看了设计部的实时监控。他说他最讨厌在公司浪费时间玩手机的蛀虫。」人事部经理将一份解聘书扔在你的脸上：「总裁亲自下的令，让你立刻滚。」你狼狈地收拾东西，被保安架出了大楼。大雨倾盆而下。你跌坐在泥水里，看着集团大楼顶层那扇灯火通明的落地窗。总裁搂着继妹，冷眼俯视着雨中如蝼蚁般的你。"
+        return prefix + "“砰！”办公室的大门被猛地推开。继妹身后跟着一脸冷漠的人事部经理。“总裁刚才路过监控室，特意看了设计部的实时监控。他说他最讨厌在公司浪费时间玩手机的蛀虫。”人事部经理将一份解聘书扔在你的脸上：“总裁亲自下的令，让你立刻滚。”你狼狈地收拾东西，被保安架出了大楼。大雨倾盆而下。你跌坐在泥水里，看着集团大楼顶层那扇灯火通明的落地窗。总裁搂着继妹，冷眼俯视着雨中如蝼蚁般的你。"
     }
 
     /// 挽回任务文案（专注失败后必须完成才能继续）
@@ -405,35 +405,18 @@ enum StoryGeneratorService {
         }
     }
 
-    /// 专注结束时的默认奖励/惩罚文案（无 API 时使用，需与故事类型一致）
+    /// 专注结束时的默认奖励/惩罚文案：统一为专注时间 + 专注币
     /// - Parameters:
     ///   - success: 是否成功
     ///   - estimatedMinutes: 估计的分钟数（用于惩罚文案计算）
     ///   - actualMinutes: 实际专注的分钟数（用于奖励文案显示）
-    ///   - genre: 故事类型
+    ///   - genre: 故事类型（保留参数兼容，文案已统一为专注币）
     static func defaultFocusRewards(success: Bool, estimatedMinutes: Int, actualMinutes: Int? = nil, genre: StoryGenre) -> String {
         if success {
             let displayMinutes = actualMinutes ?? estimatedMinutes
-            switch genre {
-            case .urbanRomance:
-                return "**奖励**：专注时间+\(displayMinutes)分钟，总裁好感度+10，解锁隐藏支线「总裁办公室夜谈」，继妹声望压制+5"
-            case .wuxia:
-                return "**奖励**：专注时间+\(displayMinutes)分钟，内功精进，师父认可度+10，江湖声望+5"
-            case .magicAcademy:
-                return "**奖励**：专注时间+\(displayMinutes)分钟，魔力增长，教授认可度+10，预言进度+5"
-            case .historical:
-                return "**奖励**：专注时间+\(displayMinutes)分钟，学问精进，老者认可度+10，名士好感+5"
-            }
+            let coins = max(1, displayMinutes / 15)
+            return "**奖励**：专注时间+\(displayMinutes)分钟，获得 \(coins) 专注币"
         }
-        switch genre {
-        case .urbanRomance:
-            return "**惩罚**：总裁好感度-3，继妹得意值+8。挽回任务：需完成1个专注任务挽回形象"
-        case .wuxia:
-            return "**惩罚**：师门失望，内功倒退。挽回任务：需完成1个专注任务重整旗鼓"
-        case .magicAcademy:
-            return "**惩罚**：魔力反噬，教授担忧。挽回任务：需完成1个专注任务稳定魔力"
-        case .historical:
-            return "**惩罚**：老者叹息，名声受损。挽回任务：需完成1个专注任务证明才学"
-        }
+        return "**惩罚**：未获得专注币。挽回任务：完成1个专注任务可获得专注币"
     }
 }

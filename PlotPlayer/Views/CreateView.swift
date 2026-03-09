@@ -543,8 +543,21 @@ struct CreateView: View {
             let result = finalStory
 
             generated = result
-            let finalReward: GoalReward? = capturedFinalRewardDesc.isEmpty ? nil : GoalReward(description: capturedFinalRewardDesc)
-            store.setGeneratedStory(result, genre: genre, finalReward: finalReward)
+            // 若 AI 推荐了最终奖励且用户未填写，则预填（供下次编辑时看到）
+            if let rec = result.recommendedFinalReward, !rec.isEmpty, capturedFinalRewardDesc.isEmpty {
+                finalRewardDescription = rec
+            }
+            let descForFinal = capturedFinalRewardDesc.isEmpty ? (result.recommendedFinalReward ?? "") : capturedFinalRewardDesc
+            let effectiveFinalReward: GoalReward? = descForFinal.trimmingCharacters(in: .whitespaces).isEmpty ? nil : GoalReward(description: descForFinal.trimmingCharacters(in: .whitespaces))
+            store.setGeneratedStory(result, genre: genre, isGoalDecomposition: true, finalReward: effectiveFinalReward)
+            // 应用 AI 推荐的每章阶段奖励（写入该章第一个里程碑）
+            if let recChapters = result.recommendedChapterRewards, let goalId = store.activeGoalId {
+                for (chapterTitle, rewardDesc) in recChapters where !rewardDesc.isEmpty {
+                    if let m = store.state.milestones.first(where: { $0.chapterTitle == chapterTitle }) {
+                        store.setStageReward(goalId: goalId, milestoneId: m.id, description: rewardDesc)
+                    }
+                }
+            }
             step = .opening
         }
     }

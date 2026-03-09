@@ -17,6 +17,7 @@ enum FocusPhase {
 struct FocusView: View {
     @Environment(\.storyStore) private var store
     @Environment(\.userProfileStore) private var userProfileStore
+    @Environment(\.feedbackStore) private var feedbackStore
     @Environment(\.dismiss) private var dismiss
     let taskId: String
     let fromReading: Bool
@@ -36,6 +37,13 @@ struct FocusView: View {
     @State private var lastActualMinutes: Int = 0
     @State private var countdownTask: _Concurrency.Task<Void, Never>?
     @State private var graceSecondsRemaining: Int = 10  // 10 秒内取消无惩罚
+    @State private var startButtonScale: CGFloat = 1.0
+    @State private var successRewardScale: CGFloat = 0.0
+    @State private var successRewardOpacity: Double = 0.0
+    @State private var failureShake: Bool = false
+    @State private var realActionText: String = ""
+    @State private var selectedTags: Set<String> = []
+    private let predefinedTags: [String] = ["写作", "阅读", "考试", "编程", "运动", "项目", "复盘"]
 
     private var focusTask: Task? {
         let tasks = store.state.tasks
@@ -124,9 +132,54 @@ struct FocusView: View {
                     .background(AppTheme.cardBackground)
                     .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+                    // 真实待办 + 标签补充区域
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("这次你打算具体做什么？")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(AppTheme.primaryText)
+                        TextField("例如：学习编程 1 小时 / 完成第二章习题", text: $realActionText)
+                            .textFieldStyle(.roundedBorder)
+                        Text("给这次专注打个标签（可多选）")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.secondaryText)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(predefinedTags, id: \.self) { tag in
+                                    let isSelected = selectedTags.contains(tag)
+                                    Text(tag)
+                                        .font(.caption)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .background(isSelected ? AppTheme.primary : AppTheme.secondaryBackground)
+                                        .foregroundStyle(isSelected ? AppTheme.accentInverse : AppTheme.primaryText)
+                                        .clipShape(Capsule())
+                                        .onTapGesture {
+                                            if isSelected {
+                                                selectedTags.remove(tag)
+                                            } else {
+                                                selectedTags.insert(tag)
+                                            }
+                                        }
+                                }
+                            }
+                        }
+                    }
+                    .padding()
+                    .background(AppTheme.cardBackground)
+                    .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
                     Button {
                         graceSecondsRemaining = 10
-                        phase = .focusing
+                        withAnimation(.interpolatingSpring(stiffness: 220, damping: 16)) {
+                            startButtonScale = 0.95
+                        }
+                        withAnimation(.interpolatingSpring(stiffness: 180, damping: 14).delay(0.05)) {
+                            startButtonScale = 1.05
+                        }
+                        withAnimation(.interpolatingSpring(stiffness: 160, damping: 18).delay(0.12)) {
+                            startButtonScale = 1.0
+                            phase = .focusing
+                        }
                     } label: {
                         Text("开始行动")
                             .frame(maxWidth: .infinity)
@@ -143,6 +196,7 @@ struct FocusView: View {
             }
             .padding()
         }
+        .scaleEffect(startButtonScale)
     }
 
     private var focusingView: some View {
@@ -266,6 +320,16 @@ struct FocusView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
+                    .scaleEffect(successRewardScale)
+                    .opacity(successRewardOpacity)
+                    .onAppear {
+                        successRewardScale = 0.8
+                        successRewardOpacity = 0.0
+                        withAnimation(.spring(response: 0.5, dampingFraction: 0.7, blendDuration: 0.1)) {
+                            successRewardScale = 1.0
+                            successRewardOpacity = 1.0
+                        }
+                    }
                 } else {
                     HStack(spacing: 12) {
                         Image("SheepFailed")
@@ -278,6 +342,13 @@ struct FocusView: View {
                         Text("任务失败")
                             .font(.title.bold())
                             .foregroundStyle(AppTheme.danger)
+                    }
+                    .offset(x: failureShake ? -6 : 0)
+                    .onAppear {
+                        failureShake = false
+                        withAnimation(.linear(duration: 0.08).repeatCount(8, autoreverses: true)) {
+                            failureShake = true
+                        }
                     }
                 }
                 if isGeneratingContinuation || (willCallAgent && agentNarrative == nil) {
@@ -312,6 +383,8 @@ struct FocusView: View {
                     if success {
                         Text("+\(t.rewardXP) 经验值")
                             .foregroundStyle(AppTheme.primaryText)
+                        Text("+\(max(1, lastActualMinutes / 15)) 专注币")
+                            .foregroundStyle(AppTheme.primaryText)
                     }
                 }
                 .padding()
@@ -321,6 +394,12 @@ struct FocusView: View {
                 if fromReading {
                     Button {
                         store.processFocusReturn(taskId: taskId, outcome: success, narrative: narrative, focusRewards: rewards)
+                        if success, let goalId = store.activeGoalId {
+                            let (stageDesc, stepsToFinal) = store.completionFeedbackFor(goalId: goalId, taskId: taskId)
+                            feedbackStore.showCompletionFeedback(xp: focusTask?.rewardXP ?? 0, stageReward: stageDesc, stepsToFinalReward: stepsToFinal)
+                        } else if success {
+                            feedbackStore.showCompletionFeedback(xp: focusTask?.rewardXP ?? 0, stageReward: nil, stepsToFinalReward: nil)
+                        }
                         onComplete?()
                         dismiss()
                     } label: {
@@ -333,6 +412,12 @@ struct FocusView: View {
                     HStack(spacing: 12) {
                         Button {
                             store.processFocusReturn(taskId: taskId, outcome: success, narrative: narrative, focusRewards: rewards)
+                            if success, let goalId = store.activeGoalId {
+                                let (stageDesc, stepsToFinal) = store.completionFeedbackFor(goalId: goalId, taskId: taskId)
+                                feedbackStore.showCompletionFeedback(xp: focusTask?.rewardXP ?? 0, stageReward: stageDesc, stepsToFinalReward: stepsToFinal)
+                            } else if success {
+                                feedbackStore.showCompletionFeedback(xp: focusTask?.rewardXP ?? 0, stageReward: nil, stepsToFinalReward: nil)
+                            }
                             onComplete?()
                             dismiss()
                         } label: {
@@ -342,6 +427,12 @@ struct FocusView: View {
                         .tint(AppTheme.primary)
                         Button {
                             store.processFocusReturn(taskId: taskId, outcome: success, narrative: narrative, focusRewards: rewards)
+                            if success, let goalId = store.activeGoalId {
+                                let (stageDesc, stepsToFinal) = store.completionFeedbackFor(goalId: goalId, taskId: taskId)
+                                feedbackStore.showCompletionFeedback(xp: focusTask?.rewardXP ?? 0, stageReward: stageDesc, stepsToFinalReward: stepsToFinal)
+                            } else if success {
+                                feedbackStore.showCompletionFeedback(xp: focusTask?.rewardXP ?? 0, stageReward: nil, stepsToFinalReward: nil)
+                            }
                             onComplete?()
                             dismiss()
                         } label: {
@@ -516,7 +607,10 @@ struct FocusView: View {
         userProfileStore.recordFocusSession(
             minutes: lastActualMinutes,
             success: success,
-            rewardXP: focusTask?.rewardXP ?? 0
+            rewardXP: focusTask?.rewardXP ?? 0,
+            taskTitle: focusTask?.title,
+            realActionNote: realActionText.isEmpty ? nil : realActionText,
+            tags: Array(selectedTags)
         )
         phase = success ? .success : .failed
     }
@@ -528,5 +622,6 @@ struct FocusView: View {
             .environment(\.storyStore, StoryStore(authManager: AuthManager()))
             .environment(\.authManager, AuthManager())
             .environment(\.userProfileStore, UserProfileStore(authManager: AuthManager()))
+            .environment(\.feedbackStore, FeedbackStore())
     }
 }

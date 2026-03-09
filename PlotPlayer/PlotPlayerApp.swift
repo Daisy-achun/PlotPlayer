@@ -45,6 +45,8 @@ private struct LoggedInRoot: View {
                     .environment(\.storyStore, storyStore)
                     .environment(\.authManager, authManager)
                     .environment(\.userProfileStore, UserProfileStore(authManager: authManager))
+                    .environment(\.feedbackStore, FeedbackStore())
+                    .environment(\.wishlistStore, WishlistStore(authManager: authManager))
             }
         }
     }

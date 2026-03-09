@@ -23,6 +23,14 @@ private struct SwitchToStoryTabKey: EnvironmentKey {
     static let defaultValue: () -> Void = {}
 }
 
+private struct FeedbackStoreKey: EnvironmentKey {
+    static let defaultValue: FeedbackStore = FeedbackStore()
+}
+
+private struct WishlistStoreKey: EnvironmentKey {
+    static let defaultValue: WishlistStore = WishlistStore(authManager: AuthManager())
+}
+
 extension EnvironmentValues {
     var authManager: AuthManager {
         get { self[AuthManagerKey.self] }
@@ -43,5 +51,15 @@ extension EnvironmentValues {
     var switchToStoryTab: () -> Void {
         get { self[SwitchToStoryTabKey.self] }
         set { self[SwitchToStoryTabKey.self] = newValue }
+    }
+
+    var feedbackStore: FeedbackStore {
+        get { self[FeedbackStoreKey.self] }
+        set { self[FeedbackStoreKey.self] = newValue }
+    }
+
+    var wishlistStore: WishlistStore {
+        get { self[WishlistStoreKey.self] }
+        set { self[WishlistStoreKey.self] = newValue }
     }
 }
