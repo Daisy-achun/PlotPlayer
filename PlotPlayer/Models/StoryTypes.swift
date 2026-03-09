@@ -136,6 +136,33 @@ struct DailyStats: Codable {
     var experienceGained: Int
 }
 
+// MARK: - Rewards (Phase 1: 奖励体系)
+/// 大目标完成后的最终奖励（用户自定义）
+struct GoalReward: Codable, Equatable {
+    var description: String
+    var isClaimed: Bool
+    var claimedAt: Date?
+
+    init(description: String, isClaimed: Bool = false, claimedAt: Date? = nil) {
+        self.description = description
+        self.isClaimed = isClaimed
+        self.claimedAt = claimedAt
+    }
+}
+
+/// 阶段（里程碑）完成后的阶段性奖励（用户自定义）
+struct StageReward: Codable, Equatable {
+    var description: String
+    var isClaimed: Bool
+    var claimedAt: Date?
+
+    init(description: String, isClaimed: Bool = false, claimedAt: Date? = nil) {
+        self.description = description
+        self.isClaimed = isClaimed
+        self.claimedAt = claimedAt
+    }
+}
+
 // MARK: - Story Universe & Milestone
 struct StoryUniverse: Codable {
     var id: String
@@ -160,6 +187,41 @@ struct Milestone: Identifiable, Codable {
     var title: String
     var chapterTitle: String
     var status: MilestoneStatus
+    /// 阶段奖励（完成该里程碑后可领取）
+    var stageReward: StageReward?
+
+    init(id: String, order: Int, title: String, chapterTitle: String, status: MilestoneStatus, stageReward: StageReward? = nil) {
+        self.id = id
+        self.order = order
+        self.title = title
+        self.chapterTitle = chapterTitle
+        self.status = status
+        self.stageReward = stageReward
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, order, title, chapterTitle, status, stageReward
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        order = try c.decode(Int.self, forKey: .order)
+        title = try c.decode(String.self, forKey: .title)
+        chapterTitle = try c.decode(String.self, forKey: .chapterTitle)
+        status = try c.decode(MilestoneStatus.self, forKey: .status)
+        stageReward = try c.decodeIfPresent(StageReward.self, forKey: .stageReward)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(order, forKey: .order)
+        try c.encode(title, forKey: .title)
+        try c.encode(chapterTitle, forKey: .chapterTitle)
+        try c.encode(status, forKey: .status)
+        try c.encodeIfPresent(stageReward, forKey: .stageReward)
+    }
 }
 
 // MARK: - Reading Paragraph

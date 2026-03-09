@@ -2,41 +2,65 @@
 //  Theme.swift
 //  PlotPlayer
 //
-//  黑白简约风 · 对标原项目 quest-life-schedule（Apple 官网风格）
-//
+//  主题系统 · 自适应 Light/Dark · 品牌色 Indigo
 
 import SwiftUI
 
 enum AppTheme {
-    // 背景（与原项目 index.css 一致）
-    static let background = Color(hex: "ffffff")           // --bg-primary
-    static let cardBackground = Color(hex: "ffffff")       // --bg-card
-    static let secondaryBackground = Color(hex: "f5f5f7")  // --bg-secondary
+    // MARK: - Backgrounds (adaptive light/dark)
+    static let background = Color(.systemBackground)
+    static let cardBackground = Color(.systemBackground)
+    static let secondaryBackground = Color(.secondarySystemGroupedBackground)
 
-    // 文字
-    static let primaryText = Color(hex: "1d1d1f")          // --text-primary
-    static let secondaryText = Color(hex: "6e6e73")        // --text-secondary
-    static let mutedText = Color(hex: "86868b")            // --text-muted
+    // MARK: - Text (adaptive)
+    static let primaryText = Color(.label)
+    static let secondaryText = Color(.secondaryLabel)
+    static let mutedText = Color(.tertiaryLabel)
 
-    // 强调色 / 按钮（黑白：主色=黑，反色=白）
-    static let primary = Color(hex: "1d1d1f")             // --accent / 按钮背景
-    static let accentInverse = Color(hex: "ffffff")        // --accent-inverse / 按钮文字
+    // MARK: - Brand / Interactive
+    static let accent = Color(hex: "6366F1")
+    static let accentLight = Color(hex: "A5B4FC")
+    static let primary = Color(.label)
+    static let accentInverse = Color.white
 
-    // 边框
-    static let border = Color.black.opacity(0.06)         // --border-color
-    static let borderStrong = Color.black.opacity(0.12)   // --border-strong
+    // MARK: - Borders
+    static let border = Color(.separator)
+    static let borderStrong = Color(.opaqueSeparator)
 
-    // 徽章（原项目 badge-main / badge-daily / badge-revenge）
-    static let badgeMain = Color.black.opacity(0.08)
-    static let badgeDaily = Color.black.opacity(0.06)
-    static let badgeRevenge = Color.black.opacity(0.1)
+    // MARK: - Badges
+    static let badgeMain = Color(hex: "6366F1").opacity(0.1)
+    static let badgeDaily = Color(hex: "6366F1").opacity(0.06)
+    static let badgeRevenge = Color(hex: "EF4444").opacity(0.1)
 
-    // 成功/失败仅用灰度区分（原项目无彩色）
-    static let success = Color(hex: "1d1d1f")
-    static let danger = Color(hex: "6e6e73")
+    // MARK: - Status
+    static let success = Color(hex: "22C55E")
+    static let danger = Color(hex: "EF4444")
+    static let warning = Color(hex: "F59E0B")
 
-    static let radius: CGFloat = 12   // --radius-md
-    static let radiusLg: CGFloat = 16 // --radius-lg
+    // MARK: - Layout
+    static let radius: CGFloat = 14
+    static let radiusLg: CGFloat = 20
+
+    // MARK: - Shadow
+    static let cardShadow = Color.black.opacity(0.06)
+}
+
+// MARK: - Card Style Modifier
+
+struct CardModifier: ViewModifier {
+    var hasShadow: Bool = true
+    func body(content: Content) -> some View {
+        content
+            .background(AppTheme.cardBackground)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+            .shadow(color: hasShadow ? AppTheme.cardShadow : .clear, radius: 8, x: 0, y: 2)
+    }
+}
+
+extension View {
+    func cardStyle(shadow: Bool = true) -> some View {
+        modifier(CardModifier(hasShadow: shadow))
+    }
 }
 
 extension Color {
@@ -46,11 +70,11 @@ extension Color {
         Scanner(string: hex).scanHexInt64(&int)
         let a, r, g, b: UInt64
         switch hex.count {
-        case 3: // RGB (12-bit)
+        case 3:
             (a, r, g, b) = (255, (int >> 8) * 17, (int >> 4 & 0xF) * 17, (int & 0xF) * 17)
-        case 6: // RGB (24-bit)
+        case 6:
             (a, r, g, b) = (255, int >> 16, int >> 8 & 0xFF, int & 0xFF)
-        case 8: // ARGB (32-bit)
+        case 8:
             (a, r, g, b) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
         default:
             (a, r, g, b) = (255, 0, 0, 0)

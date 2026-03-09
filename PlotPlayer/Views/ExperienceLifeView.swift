@@ -230,11 +230,14 @@ struct ExperienceLifeView: View {
                                 .foregroundStyle(AppTheme.mutedText)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.bottom, 8)
-                            let tasksPerChapter = 3
-                            let currentChapterIdx = store.state.currentTaskIndex / tasksPerChapter
+                            // 修复：直接使用里程碑索引来判断章节锁定，而不是除以 tasksPerChapter
+                            let uniqueChapters = Self.uniqueChapters(from: g.milestones)
+                            let currentMilestoneIdx = store.state.currentTaskIndex
                             VStack(alignment: .leading, spacing: 0) {
-                                ForEach(Array(Self.uniqueChapters(from: g.milestones).enumerated()), id: \.element.title) { idx, ch in
-                                    let isLocked = idx > currentChapterIdx
+                                ForEach(Array(uniqueChapters.enumerated()), id: \.element.title) { idx, ch in
+                                    // 找到该章节第一个里程碑的索引
+                                    let firstMilestoneIdx = g.milestones.firstIndex { $0.chapterTitle == ch.title } ?? 0
+                                    let isLocked = firstMilestoneIdx > currentMilestoneIdx
                                     HStack {
                                         Text(ch.title)
                                             .font(.system(size: 13))
@@ -389,7 +392,9 @@ struct ExperienceLifeView: View {
 
     private func retryOpeningImage() {
         let tags = allTags
-        let (goal, genre) = StoryGeneratorService.goalAndGenreFromTags(tags)
+        let joined = tags.joined(separator: "、")
+        let goal = "体验\(joined)"
+        let genre = StoryGeneratorService.genreFromTags(tags)
         let locForImage = StoryGeneratorService.templateLocation(genre: genre, goal: goal, tags: tags)
         openingImageLoading = true
         _Concurrency.Task { @MainActor in
@@ -411,9 +416,10 @@ struct ExperienceLifeView: View {
         openingImageTried = ImageGeneratorService.isConfigured
         let tags = allTags
 
-        let (goal, genre) = StoryGeneratorService.goalAndGenreFromTags(tags)
-        let goalTrim = goal
-        let locForImage = StoryGeneratorService.templateLocation(genre: genre, goal: goalTrim, tags: tags)
+        let joined = tags.joined(separator: "、")
+        let goal = "体验\(joined)"
+        let genre = StoryGeneratorService.genreFromTags(tags)
+        let locForImage = StoryGeneratorService.templateLocation(genre: genre, goal: goal, tags: tags)
 
         _Concurrency.Task { @MainActor in
             let base64 = await ImageGeneratorService.generateLocationImage(location: locForImage, genre: genre)
@@ -433,12 +439,12 @@ struct ExperienceLifeView: View {
                         progress = min(max(p, 0), 100)
                     }
                 }
-                if let agentResult = await GoalDecomposerAgent.generate(input: GoalDecomposerInput(rawGoal: goalTrim, genre: genre, tags: tags, useSecondPerson: true)) {
+                if let agentResult = await GoalDecomposerAgent.generate(input: GoalDecomposerInput(rawGoal: goal, genre: genre, tags: tags, useSecondPerson: true)) {
                     progTask.cancel()
                     result = agentResult
                 } else {
                     progTask.cancel()
-                    result = StoryGeneratorService.generateStory(goal: goalTrim, genre: genre, tags: tags)
+                    result = StoryGeneratorService.generateStory(goal: goal, genre: genre, tags: tags)
                 }
                 progress = 100
             } else {
@@ -447,7 +453,7 @@ struct ExperienceLifeView: View {
                     try? await AsyncTask.sleep(nanoseconds: 120_000_000)
                 }
                 progress = 100
-                result = StoryGeneratorService.generateStory(goal: goalTrim, genre: genre, tags: tags)
+                result = StoryGeneratorService.generateStory(goal: goal, genre: genre, tags: tags)
             }
             generated = result
             store.setGeneratedStory(result, genre: genre, protagonistName: "你")

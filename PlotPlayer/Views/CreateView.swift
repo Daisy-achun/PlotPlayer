@@ -32,6 +32,8 @@ struct CreateView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var step: CreateStep = .goal
     @State private var goal = ""
+    /// 完成此大目标后，用户给自己的最终奖励（可选）
+    @State private var finalRewardDescription = ""
     @State private var selectedTags: Set<String> = []
     @State private var customTagInput = ""
     @State private var customTags: [String] = []
@@ -91,6 +93,13 @@ struct CreateView: View {
                 .foregroundStyle(AppTheme.primaryText)
             TextField("雅思7分", text: $goal, axis: .vertical)
                 .lineLimit(3...6)
+                .textFieldStyle(.roundedBorder)
+                .padding(.vertical, 4)
+            Text("完成此目标后，奖励自己（可选）")
+                .font(.subheadline.bold())
+                .foregroundStyle(AppTheme.primaryText)
+            TextField("例如：买一台 iPad、吃一顿大餐", text: $finalRewardDescription, axis: .vertical)
+                .lineLimit(1...3)
                 .textFieldStyle(.roundedBorder)
                 .padding(.vertical, 4)
             Text("热门目标：")
@@ -354,7 +363,7 @@ struct CreateView: View {
 
                     VStack(spacing: 0) {
                         LinearGradient(
-                            colors: [Color.white.opacity(0), Color.white],
+                            colors: [AppTheme.cardBackground.opacity(0), AppTheme.background],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -380,7 +389,7 @@ struct CreateView: View {
                         .tint(AppTheme.primary)
                         .padding(.horizontal)
                         .padding(.bottom, 8)
-                        .background(Color.white)
+                        .background(AppTheme.background)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -482,43 +491,60 @@ struct CreateView: View {
         let goalTrim = goal.trimmingCharacters(in: .whitespaces)
         let locForImage = StoryGeneratorService.templateLocation(genre: genre, goal: goalTrim, tags: allTags)
 
-        // 加载期间并行生成配图（根据故事类型与标签提前生成，不必等故事完成）
-        _Concurrency.Task { @MainActor in
-            let base64 = await ImageGeneratorService.generateLocationImage(location: locForImage, genre: genre)
-            openingImageLoading = false
-            if let base64 = base64, let data = Data(base64Encoded: base64) {
-                openingImageData = data
-            }
-        }
-
+        // 并行执行故事生成和图片生成
+        let capturedFinalRewardDesc = finalRewardDescription.trimmingCharacters(in: .whitespacesAndNewlines)
         AsyncTask { @MainActor in
-            let result: GeneratedStory
-            if LLMService.isConfigured {
-                let progressTask = _Concurrency.Task { @MainActor in
-                    for p in stride(from: 5.0, through: 90, by: 5) {
-                        try? await _Concurrency.Task.sleep(nanoseconds: 200_000_000)
-                        if _Concurrency.Task.isCancelled { return }
-                        progress = min(max(p, 0), 100)
+            // 捕获需要传递给 detached task 的值
+            let capturedGoal = goalTrim
+            let capturedGenre = genre
+            let capturedTags = allTags
+            let capturedLocation = locForImage
+            let isLLMConfigured = LLMService.isConfigured
+
+            // 故事生成任务
+            let storyTask = _Concurrency.Task.detached {
+                if isLLMConfigured {
+                    let agentResult = await GoalDecomposerAgent.generate(input: GoalDecomposerInput(rawGoal: capturedGoal, genre: capturedGenre, tags: capturedTags))
+                    if let result = agentResult {
+                        return result
+                    } else {
+                        return await StoryGeneratorService.generateStory(goal: capturedGoal, genre: capturedGenre, tags: capturedTags)
                     }
-                }
-                if let agentResult = await GoalDecomposerAgent.generate(input: GoalDecomposerInput(rawGoal: goalTrim, genre: genre, tags: allTags)) {
-                    progressTask.cancel()
-                    result = agentResult
                 } else {
-                    progressTask.cancel()
-                    result = StoryGeneratorService.generateStory(goal: goalTrim, genre: genre, tags: allTags)
+                    return await StoryGeneratorService.generateStory(goal: capturedGoal, genre: capturedGenre, tags: capturedTags)
                 }
-                progress = 100
-            } else {
-                for p in stride(from: 0.0, through: 100, by: 8) {
-                    progress = min(max(p, 0), 100)
-                    try? await AsyncTask.sleep(nanoseconds: 120_000_000)
-                }
-                progress = 100
-                result = StoryGeneratorService.generateStory(goal: goalTrim, genre: genre, tags: allTags)
             }
+
+            // 图片生成任务
+            let imageTask = _Concurrency.Task.detached {
+                await ImageGeneratorService.generateLocationImage(location: capturedLocation, genre: capturedGenre)
+            }
+
+            // 模拟进度更新
+            for p in stride(from: 10.0, through: 85, by: 5) {
+                try? await _Concurrency.Task.sleep(nanoseconds: 200_000_000) // 0.2秒
+                progress = min(max(p, 0), 100)
+            }
+
+            // 等待两个任务都完成
+            let finalStory = await storyTask.value
+            let imageBase64 = await imageTask.value
+
+            // 处理图片结果
+            let finalImage = imageBase64.flatMap { Data(base64Encoded: $0) }
+
+            // 更新最终状态
+            openingImageLoading = false
+            openingImageData = finalImage
+            openingImageTried = true
+            progress = 100
+
+            // 确保我们有故事结果
+            let result = finalStory
+
             generated = result
-            store.setGeneratedStory(result, genre: genre)
+            let finalReward: GoalReward? = capturedFinalRewardDesc.isEmpty ? nil : GoalReward(description: capturedFinalRewardDesc)
+            store.setGeneratedStory(result, genre: genre, finalReward: finalReward)
             step = .opening
         }
     }

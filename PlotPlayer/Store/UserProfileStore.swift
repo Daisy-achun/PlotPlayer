@@ -16,6 +16,8 @@ struct UserProfileData: Codable {
     var dailyFocusMinutes: [String: Int] // dateString -> minutes，近 30 天
     var tasksCompletedToday: Int
     var tasksCompletedDate: String? // 重置用
+    var totalTasksCompleted: Int // 总任务完成数（所有觉醒天数）
+    var dailyTasksCompleted: [String: Int] // dateString -> count，历史任务完成记录
 
     static var empty: UserProfileData {
         UserProfileData(
@@ -25,7 +27,9 @@ struct UserProfileData: Codable {
             lastActiveDate: nil,
             dailyFocusMinutes: [:],
             tasksCompletedToday: 0,
-            tasksCompletedDate: nil
+            tasksCompletedDate: nil,
+            totalTasksCompleted: 0,
+            dailyTasksCompleted: [:]
         )
     }
 }
@@ -100,6 +104,10 @@ final class UserProfileStore {
             } else {
                 p.tasksCompletedToday += 1
             }
+            // 更新总任务完成数
+            p.totalTasksCompleted += 1
+            // 更新每日任务完成记录
+            p.dailyTasksCompleted[today] = (p.dailyTasksCompleted[today] ?? 0) + 1
         }
 
         if let last = p.lastActiveDate {
@@ -166,6 +174,53 @@ final class UserProfileStore {
     var tasksCompletedTodayCount: Int {
         guard profile.tasksCompletedDate == Self.todayString() else { return 0 }
         return profile.tasksCompletedToday
+    }
+
+    var totalTasksCompletedCount: Int {
+        profile.totalTasksCompleted
+    }
+
+    /// 历史任务完成记录（近30天）
+    var dailyTasksCompletedData: [(String, Int)] {
+        let calendar = Calendar.current
+        let fmt = DateFormatter()
+        fmt.dateFormat = "M/d"
+        let dayFmt = DateFormatter()
+        dayFmt.dateFormat = "yyyy-MM-dd"
+        return (0..<30).reversed().map { i in
+            let d = calendar.date(byAdding: .day, value: -i, to: Date()) ?? Date()
+            let dayStr = dayFmt.string(from: d)
+            let count = profile.dailyTasksCompleted[dayStr] ?? 0
+            return (fmt.string(from: d), count)
+        }
+    }
+
+    /// 指定日期的任务完成数
+    func tasksCompleted(on date: Date) -> Int {
+        let fmt = DateFormatter()
+        fmt.dateFormat = "yyyy-MM-dd"
+        let dateStr = fmt.string(from: date)
+        return profile.dailyTasksCompleted[dateStr] ?? 0
+    }
+
+    /// 专注质量数据（基于任务完成率计算）
+    var focusQualityData: [FocusQualityPoint] {
+        let calendar = Calendar.current
+        return (0..<7).map { i in
+            let d = calendar.date(byAdding: .day, value: -6 + i, to: Date()) ?? Date()
+            let formatter = DateFormatter()
+            formatter.dateFormat = "M/d"
+
+            let dayFmt = DateFormatter()
+            dayFmt.dateFormat = "yyyy-MM-dd"
+            let dayStr = dayFmt.string(from: d)
+
+            // 基于任务完成率计算质量分数：完成1个任务=10分，最高100分
+            let tasksCompleted = profile.dailyTasksCompleted[dayStr] ?? 0
+            let quality = min(100.0, Double(tasksCompleted) * 20.0) // 每个任务20分，最多100分
+
+            return FocusQualityPoint(date: formatter.string(from: d), quality: quality)
+        }
     }
 
     var title: String? {

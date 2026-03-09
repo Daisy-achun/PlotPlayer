@@ -119,6 +119,12 @@ final class StoryStore {
         save()
     }
 
+    /// 当前选中的大目标存档（用于展示最终奖励等）
+    var activeEntry: SavedGoalEntry? {
+        guard let id = activeGoalId else { return nil }
+        return savedGoals.first(where: { $0.id == id })
+    }
+
     /// 展示用：置顶在前，其余按创建时间
     var sortedGoals: [SavedGoalEntry] {
         savedGoals.sorted { a, b in
@@ -127,9 +133,8 @@ final class StoryStore {
         }
     }
 
-    func setGeneratedStory(_ generated: GeneratedStory, genre: StoryGenre, protagonistName: String = "你") {
+    func setGeneratedStory(_ generated: GeneratedStory, genre: StoryGenre, protagonistName: String = "你", finalReward: GoalReward? = nil) {
         let storyId = "story_\(Int(Date().timeIntervalSince1970 * 1000))"
-        let tasksPerChapter = 3
         let uniqueChapterCount = Set(generated.milestones.map(\.chapterTitle)).count
         let story = StoryUniverse(
             id: storyId,
@@ -142,13 +147,16 @@ final class StoryStore {
         )
 
         let milestones: [Milestone] = generated.milestones.enumerated().map { i, m in
-            let status: MilestoneStatus = i == 0 ? .inProgress : (i < 2 ? .available : .locked)
+            // 修复：只有第一个里程碑可用，其他的都锁定
+            // 里程碑会在完成前一个时解锁
+            let status: MilestoneStatus = i == 0 ? .inProgress : .locked
             return Milestone(
                 id: m.id,
                 order: m.order,
                 title: m.title,
                 chapterTitle: m.chapterTitle,
-                status: status
+                status: status,
+                stageReward: nil
             )
         }
 
@@ -220,7 +228,7 @@ final class StoryStore {
         )
         state = newState
         let goalTitle = generated.title
-        let entry = SavedGoalEntry(id: storyId, goalTitle: goalTitle, state: newState, openingImageData: nil)
+        let entry = SavedGoalEntry(id: storyId, goalTitle: goalTitle, state: newState, openingImageData: nil, finalReward: finalReward)
         if let idx = savedGoals.firstIndex(where: { $0.id == storyId }) {
             savedGoals[idx] = entry
         } else {
@@ -240,8 +248,9 @@ final class StoryStore {
         let maxIdx = max(0, (state.milestones.count) - 1)
         state.currentTaskIndex = min(state.currentTaskIndex + 1, maxIdx)
         if var s = state.story {
-            let tasksPerChapter = 3
-            s.currentChapter = min((state.currentTaskIndex / tasksPerChapter) + 1, s.totalChapters)
+            // 修复：章节直接对应里程碑索引，而不是按 tasksPerChapter 计算
+            // 因为 AI 生成的里程碑数量不固定，每个里程碑可能对应一个章节
+            s.currentChapter = min(state.currentTaskIndex + 1, s.totalChapters)
             state.story = s
         }
         save()
@@ -262,9 +271,15 @@ final class StoryStore {
         if let task = state.tasks.first(where: { $0.id == taskId }),
            let idx = state.milestones.firstIndex(where: { $0.id == task.milestoneId }) {
             state.milestones[idx].status = .completed
+            // 修复：解锁下一个里程碑
             let nextIdx = idx + 1
             if nextIdx < state.milestones.count {
                 state.milestones[nextIdx].status = .inProgress
+                // 再下一个里程碑设为可用（预解锁）
+                let nextNextIdx = nextIdx + 1
+                if nextNextIdx < state.milestones.count {
+                    state.milestones[nextNextIdx].status = .available
+                }
             }
         }
         save()
@@ -372,9 +387,25 @@ final class StoryStore {
         let nextIdx = state.currentTaskIndex + (outcome ? 1 : 0)
         if let gen = state.generated, nextIdx < gen.milestones.count, outcome {
             let nextM = gen.milestones[nextIdx]
-            let tasksPerChapter = 3
-            let isNewChapter = nextIdx > 0 && nextIdx % tasksPerChapter == 0
-            if isNewChapter, !nextM.chapterTitle.isEmpty {
+            // 修复：检查里程碑的章节标题是否与上一个不同，而不是按 tasksPerChapter 计算
+            let prevChapterTitle = nextIdx > 0 ? gen.milestones[nextIdx - 1].chapterTitle : ""
+            let isNewChapter = nextM.chapterTitle != prevChapterTitle && !nextM.chapterTitle.isEmpty
+
+            #if DEBUG
+            print("[StoryStore] 任务完成检查:")
+            print("  当前任务索引: \(state.currentTaskIndex)")
+            print("  下一任务索引: \(nextIdx)")
+            print("  当前里程碑章节: \(prevChapterTitle)")
+            print("  下一里程碑章节: \(nextM.chapterTitle)")
+            print("  是否新章节: \(isNewChapter)")
+            print("  里程碑总数: \(gen.milestones.count)")
+            print("  所有里程碑章节:")
+            for (i, m) in gen.milestones.enumerated() {
+                print("    \(i): \(m.chapterTitle) - \(m.title)")
+            }
+            #endif
+
+            if isNewChapter {
                 appendReadingParagraph(nextM.chapterTitle, type: .chapterTitle, taskId: nil)
             }
         }
@@ -383,6 +414,94 @@ final class StoryStore {
             appendReadingParagraph(rewards, type: outcome ? .reward : .punishment, taskId: taskId)
         }
         state.lastCompletedTaskId = taskId
+        save()
+    }
+
+    // MARK: - 奖励体系（Phase 1）
+
+    /// 大目标是否已全部完成（每个里程碑至少有一个主线任务已完成）
+    func isGoalComplete(goalId: String) -> Bool {
+        guard let entry = savedGoals.first(where: { $0.id == goalId }) else { return false }
+        let st = entry.state
+        guard !st.milestones.isEmpty else { return false }
+        return st.milestones.allSatisfy { m in
+            st.tasks.contains(where: { $0.milestoneId == m.id && $0.type == .main && $0.status == .completed })
+        }
+    }
+
+    /// 指定里程碑是否已完成（该里程碑下至少有一个主线任务已完成）
+    func isMilestoneComplete(goalId: String, milestoneId: String) -> Bool {
+        guard let entry = savedGoals.first(where: { $0.id == goalId }) else { return false }
+        return entry.state.tasks.contains(where: { $0.milestoneId == milestoneId && $0.type == .main && $0.status == .completed })
+    }
+
+    /// 设定大目标的最终奖励（创建或编辑时调用）
+    func setFinalReward(goalId: String, description: String?) {
+        guard let idx = savedGoals.firstIndex(where: { $0.id == goalId }) else { return }
+        var entry = savedGoals[idx]
+        if let desc = description?.trimmingCharacters(in: .whitespacesAndNewlines), !desc.isEmpty {
+            let existing = entry.finalReward
+            entry.finalReward = GoalReward(
+                description: desc,
+                isClaimed: existing?.isClaimed ?? false,
+                claimedAt: existing?.claimedAt
+            )
+        } else {
+            entry.finalReward = nil
+        }
+        savedGoals[idx] = entry
+        save()
+    }
+
+    /// 标记最终奖励已领取
+    func claimFinalReward(goalId: String) {
+        guard let idx = savedGoals.firstIndex(where: { $0.id == goalId }),
+              var reward = savedGoals[idx].finalReward,
+              !reward.isClaimed else { return }
+        reward.isClaimed = true
+        reward.claimedAt = Date()
+        var entry = savedGoals[idx]
+        entry.finalReward = reward
+        savedGoals[idx] = entry
+        save()
+    }
+
+    /// 设定某里程碑的阶段奖励（编辑时调用）
+    func setStageReward(goalId: String, milestoneId: String, description: String?) {
+        guard let entryIdx = savedGoals.firstIndex(where: { $0.id == goalId }),
+              let mIdx = savedGoals[entryIdx].state.milestones.firstIndex(where: { $0.id == milestoneId }) else { return }
+        var entry = savedGoals[entryIdx]
+        if let desc = description?.trimmingCharacters(in: .whitespacesAndNewlines), !desc.isEmpty {
+            let existing = entry.state.milestones[mIdx].stageReward
+            entry.state.milestones[mIdx].stageReward = StageReward(
+                description: desc,
+                isClaimed: existing?.isClaimed ?? false,
+                claimedAt: existing?.claimedAt
+            )
+        } else {
+            entry.state.milestones[mIdx].stageReward = nil
+        }
+        savedGoals[entryIdx] = entry
+        if activeGoalId == goalId {
+            state.milestones[mIdx] = entry.state.milestones[mIdx]
+        }
+        save()
+    }
+
+    /// 标记阶段奖励已领取
+    func claimStageReward(goalId: String, milestoneId: String) {
+        guard let entryIdx = savedGoals.firstIndex(where: { $0.id == goalId }),
+              let mIdx = savedGoals[entryIdx].state.milestones.firstIndex(where: { $0.id == milestoneId }),
+              var reward = savedGoals[entryIdx].state.milestones[mIdx].stageReward,
+              !reward.isClaimed else { return }
+        reward.isClaimed = true
+        reward.claimedAt = Date()
+        var entry = savedGoals[entryIdx]
+        entry.state.milestones[mIdx].stageReward = reward
+        savedGoals[entryIdx] = entry
+        if activeGoalId == goalId {
+            state.milestones[mIdx].stageReward = reward
+        }
         save()
     }
 }

@@ -15,54 +15,92 @@ enum MultiAgentOrchestrator {
     /// 流程：分析 → 情感 → 细节 → 对话 → 代入感 → 编织 → 质量评估
     static func generateStoryProgression(input: StoryContinuatorInput) async -> StoryContinuatorOutput? {
         guard LLMService.isConfigured else { return nil }
-        
+
+        let startTime = Date()
+        #if DEBUG
+        print("[MultiAgentOrchestrator] 🚀 开始7-Agent流程...")
+        #endif
+
         // 1️⃣ 情节分析：了解当前剧情状态
+        #if DEBUG
+        print("[MultiAgentOrchestrator] 1️⃣ 情节分析...")
+        #endif
         guard let plotAnalysis = await PlotAnalyzerAgent.analyze(
             previousParagraphs: input.previousParagraphs,
             currentTask: input.task,
             genre: input.genre
         ) else {
+            #if DEBUG
+            print("[MultiAgentOrchestrator] ❌ 情节分析失败")
+            #endif
             return nil
         }
-        
+
         // 2️⃣ 情感设计：设计情感曲线和高潮时刻
+        #if DEBUG
+        print("[MultiAgentOrchestrator] 2️⃣ 情感设计...")
+        #endif
         guard let emotionalDesign = await EmotionalDesignerAgent.design(
             plotAnalysis: plotAnalysis,
             success: input.success,
             genre: input.genre
         ) else {
+            #if DEBUG
+            print("[MultiAgentOrchestrator] ❌ 情感设计失败")
+            #endif
             return nil
         }
-        
+
         // 3️⃣ 细节生成：营造五感体验和视觉可视化
+        #if DEBUG
+        print("[MultiAgentOrchestrator] 3️⃣ 细节生成...")
+        #endif
         guard let sceneDetails = await SceneDetailAgent.generate(
             emotionalDesign: emotionalDesign,
             task: input.task,
             genre: input.genre
         ) else {
+            #if DEBUG
+            print("[MultiAgentOrchestrator] ❌ 细节生成失败")
+            #endif
             return nil
         }
-        
+
         // 4️⃣ 对话大师：生成张力十足的对话和内心独白
+        #if DEBUG
+        print("[MultiAgentOrchestrator] 4️⃣ 对话生成...")
+        #endif
         guard let dialogues = await DialogueMasterAgent.generate(
             sceneDetails: sceneDetails,
             emotionalDesign: emotionalDesign,
             genre: input.genre
         ) else {
+            #if DEBUG
+            print("[MultiAgentOrchestrator] ❌ 对话生成失败")
+            #endif
             return nil
         }
-        
+
         // 5️⃣ 代入感强化：确保第二人称、节拍压缩、悬念设计
+        #if DEBUG
+        print("[MultiAgentOrchestrator] 5️⃣ 代入感强化...")
+        #endif
         guard let immersionEnhanced = await ImmersionEnhancerAgent.enhance(
             narrative_draft: nil,
             emotionalDesign: emotionalDesign,
             input: input,
             genre: input.genre
         ) else {
+            #if DEBUG
+            print("[MultiAgentOrchestrator] ❌ 代入感强化失败")
+            #endif
             return nil
         }
-        
+
         // 6️⃣ 剧情编织：整合所有元素生成最终高质量叙事
+        #if DEBUG
+        print("[MultiAgentOrchestrator] 6️⃣ 剧情编织...")
+        #endif
         guard let finalNarrative = await NarrativeWeaverAgent.weave(
             plotAnalysis: plotAnalysis,
             emotionalDesign: emotionalDesign,
@@ -71,18 +109,32 @@ enum MultiAgentOrchestrator {
             immersionEnhanced: immersionEnhanced,
             input: input
         ) else {
+            #if DEBUG
+            print("[MultiAgentOrchestrator] ❌ 剧情编织失败")
+            #endif
             return nil
         }
-        
+
         // 7️⃣ 质量评估：检查叙事质量和连贯性
+        #if DEBUG
+        print("[MultiAgentOrchestrator] 7️⃣ 质量评估...")
+        #endif
         guard let quality = await QualityAssuranceAgent.evaluate(
             output: finalNarrative,
             input: input,
             maxRetries: 1
         ) else {
+            #if DEBUG
+            let duration = Int(Date().timeIntervalSince(startTime))
+            print("[MultiAgentOrchestrator] ⚠️ 质量评估失败，返回初稿。总耗时: \(duration)秒")
+            #endif
             return finalNarrative  // 若评估失败，仍返回初稿
         }
-        
+
+        let totalDuration = Int(Date().timeIntervalSince(startTime))
+        #if DEBUG
+        print("[MultiAgentOrchestrator] ✅ 7-Agent流程完成，总耗时: \(totalDuration)秒")
+        #endif
         return quality.improvedOutput ?? finalNarrative
     }
 }
@@ -130,7 +182,7 @@ enum PlotAnalyzerAgent {
             let raw = try await LLMService.chat(
                 systemPrompt: systemPrompt,
                 userPrompt: userPrompt,
-                model: "glm-4-flash",
+                model: "glm-4",
                 maxTokens: 800
             )
             return parsePlotAnalysis(raw)
@@ -208,7 +260,7 @@ enum EmotionalDesignerAgent {
             let raw = try await LLMService.chat(
                 systemPrompt: systemPrompt,
                 userPrompt: userPrompt,
-                model: "glm-4-flash",
+                model: "glm-4",
                 maxTokens: 1000
             )
             return parseEmotionalDesign(raw)
@@ -284,7 +336,7 @@ enum SceneDetailAgent {
             let raw = try await LLMService.chat(
                 systemPrompt: systemPrompt,
                 userPrompt: userPrompt,
-                model: "glm-4-flash",
+                model: "glm-4",
                 maxTokens: 1000
             )
             return parseSceneDetails(raw)
@@ -323,21 +375,52 @@ struct DialogueSet {
 }
 
 enum DialogueMasterAgent {
-    
+
     static func generate(sceneDetails: SceneDetails, emotionalDesign: EmotionalDesign, genre: StoryGenre) async -> DialogueSet? {
+        // 根据故事类型提供示例对话
+        let dialogueExamples: String
+        switch genre {
+        case .urbanRomance:
+            dialogueExamples = """
+            示例对话：
+            keyDialogues: ["顾寒沉："这份方案是你做的？" 他撑在你的桌沿，俯身逼近。", "林绿茶："姐姐，顾总最讨厌废物。" 她的声音甜腻却恶毒。"]
+            internalMonologue: ["你的心跳如鼓，手指发凉。不能输，绝不能输。", "这个男人身上有雪松的冷香，危险又迷人。"]
+            """
+        case .wuxia:
+            dialogueExamples = """
+            示例对话：
+            keyDialogues: ["师父："今日是你踏入江湖的第一步。" 他捋须而笑。", "仇敌："隐世门派的余孽，纳命来！" 长剑直指。"]
+            internalMonologue: ["内力在经脉中游走，师父的嘱托在耳边回响。", "剑气凌厉，你必须全力以赴。"]
+            """
+        case .magicAcademy:
+            dialogueExamples = """
+            示例对话：
+            keyDialogues: ["教授："这魔力波动…… unprecedented。" 他推了推眼镜。", "室友："预言之人，压力很大吧？" 她递来热可可。"]
+            internalMonologue: ["魔杖在手中微微发烫，预示着什么。", "被选中的光环，是荣耀还是诅咒？"]
+            """
+        case .historical:
+            dialogueExamples = """
+            示例对话：
+            keyDialogues: ["老者："公子见解独到，老夫佩服。" 他作揖而叹。", "侍从："公子，殿试在即，不可懈怠。" 他躬身提醒。"]
+            internalMonologue: ["古代的礼节繁琐，但必须适应。", "历史的齿轮在转动，你在其中。"]
+            """
+        }
+
         let systemPrompt = """
         你是对话大师。生成张力十足、有潜台词的对话和内心独白。
-        
+
         故事类型：\(genre.displayName)
-        
+
         【核心原则】
         - 对话要有张力：每句话都推动剧情或揭示性格
         - 潜台词：说的是一回事，意思是另一回事
         - 内心独白：展现主角的真实想法和情绪波动
         - 避免说教：用对话展示，不要直接告诉
         - 节奏感：长短句结合，有停顿、有爆发
-        
-        返回严格 JSON：
+
+        \(dialogueExamples)
+
+        返回严格 JSON（必须包含所有字段）：
         {
             "keyDialogues": ["对话1", "对话2", "对话3"],
             "internalMonologue": ["独白1", "独白2"],
@@ -345,37 +428,73 @@ enum DialogueMasterAgent {
             "subtext": ["潜台词1", "潜台词2"]
         }
         """
-        
+
         let userPrompt = """
+        请根据以下信息生成关键对话和内心独白：
+
+        【场景信息】
         氛围：\(sceneDetails.atmosphereDescription)
+        视觉细节：\(sceneDetails.visualDetails.joined(separator: "、"))
+        听觉细节：\(sceneDetails.soundDetails.joined(separator: "、"))
+
+        【情感设计】
         高潮时刻：\(emotionalDesign.peakMoment)
-        爽/虐点设计：\(emotionalDesign.payoffOrPunishment)
-        
-        请生成关键对话和内心独白，返回 JSON。
+        爽/虐点：\(emotionalDesign.payoffOrPunishment)
+
+        请生成3-5句关键对话、2-3句内心独白，返回 JSON。
         """
-        
-        do {
-            let raw = try await LLMService.chat(
-                systemPrompt: systemPrompt,
-                userPrompt: userPrompt,
-                model: "glm-4-flash",
-                maxTokens: 1000
-            )
-            return parseDialogueSet(raw)
-        } catch {
-            return nil
+
+        // 重试机制：最多2次
+        for attempt in 0..<2 {
+            do {
+                let raw = try await LLMService.chat(
+                    systemPrompt: systemPrompt,
+                    userPrompt: userPrompt,
+                    model: "glm-4",
+                    maxTokens: 1500
+                )
+                if let result = parseDialogueSet(raw) {
+                    return result
+                }
+                #if DEBUG
+                print("[DialogueMasterAgent] 第\(attempt + 1)次尝试解析失败")
+                #endif
+            } catch {
+                #if DEBUG
+                print("[DialogueMasterAgent] 第\(attempt + 1)次调用失败: \(error.localizedDescription)")
+                #endif
+            }
         }
+
+        // 如果两次都失败，返回默认对话
+        #if DEBUG
+        print("[DialogueMasterAgent] 降级到默认对话")
+        #endif
+        return fallbackDialogueSet(genre: genre)
     }
-    
+
     private static func parseDialogueSet(_ raw: String) -> DialogueSet? {
-        guard let json = extractJSON(from: raw),
-              let dialogues = json["keyDialogues"] as? [String],
-              let monologue = json["internalMonologue"] as? [String],
-              let tension = json["dialogueTension"] as? String,
-              let subtext = json["subtext"] as? [String] else {
+        guard let json = extractJSON(from: raw) else {
+            #if DEBUG
+            print("[DialogueMasterAgent] 无法提取JSON")
+            #endif
             return nil
         }
-        
+
+        // 更灵活的解析：允许部分字段缺失
+        let dialogues = json["keyDialogues"] as? [String] ?? []
+        let monologue = json["internalMonologue"] as? [String] ?? []
+        let tension = json["dialogueTension"] as? String ?? "情感张力"
+        let subtext = json["subtext"] as? [String] ?? []
+
+        // 至少要有对话或独白
+        guard !dialogues.isEmpty || !monologue.isEmpty else {
+            #if DEBUG
+            print("[DialogueMasterAgent] 对话和独白都为空")
+            #endif
+            return nil
+        }
+
         return DialogueSet(
             keyDialogues: dialogues,
             internalMonologue: monologue,
@@ -383,12 +502,46 @@ enum DialogueMasterAgent {
             subtext: subtext
         )
     }
+
+    // 降级方案：返回默认对话
+    private static func fallbackDialogueSet(genre: StoryGenre) -> DialogueSet {
+        switch genre {
+        case .urbanRomance:
+            return DialogueSet(
+                keyDialogues: ["权威人物注视着你，眼神中闪过一丝不易察觉的光芒。", "对手在旁边冷笑，以为你又要失败了。"],
+                internalMonologue: ["你的心跳加速，这次绝不能输。", "专注让你进入了无人之境。"],
+                dialogueTension: "权威的认可 vs 对手的嘲讽",
+                subtext: ["实力证明", "打脸时刻"]
+            )
+        case .wuxia:
+            return DialogueSet(
+                keyDialogues: ["师父点头，眼中流露出赞许。", "江湖仇敌虎视眈眈，等待着你的失误。"],
+                internalMonologue: ["内力运转，你感受到了力量的增长。", "师门的荣耀，在此一举。"],
+                dialogueTension: "师门认可 vs 仇敌威胁",
+                subtext: ["武学突破", "复仇开始"]
+            )
+        case .magicAcademy:
+            return DialogueSet(
+                keyDialogues: ["教授推了推眼镜，对你的表现感到惊讶。", "同学们窃窃私语，不敢相信这是你的表现。"],
+                internalMonologue: ["魔力在体内涌动，你感觉到了不同。", "预言之人的责任，你正在承担。"],
+                dialogueTension: "教授认可 vs 同学质疑",
+                subtext: ["天赋觉醒", "预言应验"]
+            )
+        case .historical:
+            return DialogueSet(
+                keyDialogues: ["老者捋须而笑，对你的见解表示赞赏。", "旁人侧目，不敢相信这个时代有人如此博学。"],
+                internalMonologue: ["古代的智慧，你正在逐渐掌握。", "历史的真相，离你越来越近。"],
+                dialogueTension: "老者认可 vs 旁人质疑",
+                subtext: ["学识证明", "立足时代"]
+            )
+        }
+    }
 }
 
 // MARK: - 5. 剧情编织 Agent
 
 enum NarrativeWeaverAgent {
-    
+
     static func weave(
         plotAnalysis: PlotAnalysis,
         emotionalDesign: EmotionalDesign,
@@ -397,12 +550,33 @@ enum NarrativeWeaverAgent {
         immersionEnhanced: ImmersionEnhancement,
         input: StoryContinuatorInput
     ) async -> StoryContinuatorOutput? {
+        // 根据标签动态生成奖励类型（而不是使用固定的genre模板）
+        let rewardTypes = generateDynamicRewardTypes(
+            tags: input.tags,
+            genre: input.genre,
+            success: input.success
+        )
+        let actualMinutes = input.actualMinutes
+
+        let focusRewardsInstruction = input.success ? """
+        - **必须使用实际专注时间**：\(actualMinutes)分钟（不是计划时间）
+        - 根据故事类型「\(input.genre.displayName)」生成相关奖励
+        - 奖励类型：专注时间+\(actualMinutes)分钟、\(rewardTypes.joined(separator: "、"))
+        - 格式：**奖励**：专注时间+\(actualMinutes)分钟，\(rewardTypes.first ?? "影响力")+10，解锁隐藏支线「\(input.genre == .urbanRomance ? "总裁办公室夜谈" : input.genre == .wuxia ? "师父秘传" : input.genre == .magicAcademy ? "院长密室" : "老者书房")」，\(rewardTypes[1] ?? "声望")+5
+        - 长度：15-25字，简洁有力
+        """ : """
+        - 根据故事类型「\(input.genre.displayName)」生成相关惩罚
+        - 惩罚类型：\(rewardTypes.joined(separator: "、"))
+        - 格式：**惩罚**：\(rewardTypes.first ?? "好感度")-3，\(rewardTypes[1] ?? "对手值")+8。挽回任务：需完成1个专注任务挽回
+        - 长度：20-30字，简洁有力
+        """
+
         let systemPrompt = """
         你是剧情编织大师。你的使命是将所有 Agent 的输出完美融合，创作一段极具沉浸感、张力十足、让读者无法自拔的故事。
-        
+
         故事类型：\(input.genre.displayName)
         结果：\(input.success ? "成功完成" : "失败中断")
-        
+
         【编织的7个关键要素】
         1. 🎬 视角固定：全文严格使用第二人称「你」，让读者=主角
         2. 🎪 节拍感：在关键断点停留，让读者有喘气的机会，然后继续冲击
@@ -411,26 +585,34 @@ enum NarrativeWeaverAgent {
         5. 💬 对话与独白：融入对话和内心独白，增加戏剧冲突感
         6. 🌟 爽感或虐感：成功时极尽特权与打脸，失败时彻底羞辱与失去
         7. 🎣 悬念钩子：结尾必须留下3-4个悬念问题，让读者急不可耐地想继续
-        
+
         【严格要求】
-        - 成功时：必须写特权感+打脸爽感（霸总的宠溺、反派的失利、众人的艳羡）
+        - 成功时：必须写特权感+打脸爽感（权威的宠溺、反派的失利、众人的艳羡）
         - 失败时：必须写真实痛感+复仇动机（被羞辱、被抛弃、被看不起），绝不能写任何成功或逆袭内容
         - 长度：400-600字，分段清晰，每段80-150字
-        - 加粗标记：用 **文字** 标记每个情感爆点（惊喜时刻、羞辱时刻、转折时刻、关键台词）
-        
+        - **加粗标记（重要）**：用 **文字** 标记所有关键内容，包括：
+          * 人物身份介绍（如：**顾寒沉**、**林绿茶**、**师父**、**院长**等）
+          * 重要地点（如：**顾氏大楼**、**银月学院**、**片场**等）
+          * 情感爆点（惊喜时刻、羞辱时刻、转折时刻、关键台词）
+          * 吸引用户的关键词（如：**而你**、**这场仗你必须赢**、**唯一机会**等）
+        - **禁止使用任何括号分段标记**，如【高潮爆发】【转折时刻】【悬念结尾】等，故事应自然流畅地发展
+
+        【focusRewards 生成要求】
+        \(focusRewardsInstruction)
+
         返回严格 JSON：
         {
             "narrative": "完整故事文本，分段用\\n\\n，要用【沉浸式、张力、五感、代入感、悬念】的标准来衡量",
             "narrativeSummary": "100字以内的剧情概要，突出情感转折",
-            "focusRewards": "成功时的奖励文案（10-20字）或失败时的惩罚文案（15-25字）",
+            "focusRewards": "根据故事类型和结果生成的奖励或惩罚文案",
             "nextChapterHook": "下一章的悬念引子（50-80字），必须留下悬念"
         }
         """
-        
+
         let userPrompt = """
         【核心信息】
         任务：\(input.task.title)
-        计划时长：\(input.task.estimatedMinutes)分钟，实际：\(input.actualMinutes)分钟
+        计划时长：\(input.task.estimatedMinutes)分钟，实际专注：\(actualMinutes)分钟
         结果：\(input.success ? "✅ 成功完成" : "❌ 失败中断")
         
         【剧情张力分析】
@@ -471,7 +653,7 @@ enum NarrativeWeaverAgent {
             let raw = try await LLMService.chat(
                 systemPrompt: systemPrompt,
                 userPrompt: userPrompt,
-                model: "glm-4-flash",
+                model: "glm-4",
                 maxTokens: 2500
             )
             return parseNarrativeOutput(raw)
@@ -550,7 +732,7 @@ enum ImmersionEnhancerAgent {
             let raw = try await LLMService.chat(
                 systemPrompt: systemPrompt,
                 userPrompt: userPrompt,
-                model: "glm-4-flash",
+                model: "glm-4",
                 maxTokens: 1200
             )
             return parseImmersionEnhancement(raw)
@@ -639,7 +821,7 @@ enum QualityAssuranceAgent {
             let raw = try await LLMService.chat(
                 systemPrompt: systemPrompt,
                 userPrompt: userPrompt,
-                model: "glm-4-flash",
+                model: "glm-4",
                 maxTokens: 2500
             )
             
@@ -703,6 +885,89 @@ private func extractJSON(from raw: String) -> [String: Any]? {
           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
         return nil
     }
-    
+
     return json
+}
+
+/// 根据标签动态生成奖励类型
+func generateDynamicRewardTypes(tags: [String], genre: StoryGenre, success: Bool) -> [String] {
+    // 将字符串标签转换为字符串数组，检查校园爱情相关标签
+    let hasSchoolRomanceTag = tags.contains { $0.contains("校园") || $0.contains("校园爱情") || $0.contains("甜宠") || $0.contains("校园恋爱") }
+
+    if hasSchoolRomanceTag {
+        // 校园爱情专用奖励
+        return success ? [
+            "校草好感度",
+            "系花声望压制",
+            "解锁图书馆夜谈",
+            "社团影响力"
+        ] : [
+            "校草好感度",
+            "系花得意值",
+            "社团声望下降"
+        ]
+    }
+
+    // 检查其他特殊标签
+    let hasAncientCourtTag = tags.contains { $0.contains("宫廷") || $0.contains("古代") }
+    let hasModernBusinessTag = tags.contains { $0.contains("职场") || $0.contains("商战") }
+
+    if hasAncientCourtTag {
+        // 古代宫廷专用奖励
+        return success ? [
+            "皇上宠爱",
+            "贵妃嫉妒",
+            "解锁御花园夜谈",
+            "宫廷影响力"
+        ] : [
+            "皇上失望",
+            "贵妃得意",
+            "宫廷地位下降"
+        ]
+    }
+
+    // 使用默认的genre-based奖励（但不使用固定人名）
+    switch genre {
+    case .urbanRomance:
+        return success ? [
+            "男主好感度",
+            "女配声望压制",
+            "解锁隐藏支线",
+            "职场影响力"
+        ] : [
+            "男主好感度",
+            "女配得意值",
+            "职场地位下降"
+        ]
+    case .wuxia:
+        return success ? [
+            "内功修为",
+            "江湖声望",
+            "武功秘籍残页"
+        ] : [
+            "内功受损",
+            "师父失望",
+            "门派声望下降"
+        ]
+    case .magicAcademy:
+        return success ? [
+            "魔法亲和力",
+            "学院积分",
+            "稀有咒语书"
+        ] : [
+            "魔力反噬",
+            "学院警告",
+            "教授担忧"
+        ]
+    case .historical:
+        return success ? [
+            "学识声望",
+            "长者赞赏",
+            "古籍残卷"
+        ] : [
+            "学识质疑",
+            "长者失望",
+            "仕途受阻"
+        ]
+    }
 }

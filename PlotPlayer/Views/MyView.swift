@@ -40,8 +40,10 @@ struct MyView: View {
                     leaderboardSection
                 }
                 .padding()
+                .padding(.bottom, 32)
             }
             .background(AppTheme.background)
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 32) }
             .navigationTitle("我的")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

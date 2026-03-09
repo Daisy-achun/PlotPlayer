@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct StoryReadingView: View {
+    /// 为 false 时由外部 NavigationStack 包裹（如从首页导航进入），避免双重导航栈
+    var embedInNavigationStack: Bool = true
     @Environment(\.storyStore) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var focusTaskNav: TaskNav?
@@ -37,8 +39,7 @@ struct StoryReadingView: View {
         return store.state.pendingRedemption || currentIdx < g.milestones.count
     }
 
-    var body: some View {
-        NavigationStack {
+    private var mainContent: some View {
         Group {
             if story == nil || generated == nil {
                 emptyView
@@ -95,14 +96,21 @@ struct StoryReadingView: View {
                 focusTaskNav = nil
             }
         }
+    }
+
+    var body: some View {
+        if embedInNavigationStack {
+            NavigationStack { mainContent }
+        } else {
+            mainContent
         }
     }
 
     private var emptyView: some View {
-        VStack(spacing: 24) {
-            Image(systemName: "book.closed")
-                .font(.system(size: 48))
-                .foregroundStyle(AppTheme.secondaryText)
+        VStack(spacing: 28) {
+            Image(systemName: "book.closed.fill")
+                .font(.system(size: 64))
+                .foregroundStyle(AppTheme.mutedText)
             Text("还没有故事")
                 .font(.title2.bold())
                 .foregroundStyle(AppTheme.primaryText)
@@ -110,14 +118,23 @@ struct StoryReadingView: View {
                 .font(.subheadline)
                 .foregroundStyle(AppTheme.secondaryText)
                 .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
+            Text("在首页点击「新建冒险」开始你的第一个故事")
+                .font(.caption)
+                .foregroundStyle(AppTheme.mutedText)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 24)
             NavigationLink(destination: CreateView(path: .constant(NavigationPath()), dismissOnStartReading: true)) {
-                Text("新建冒险")
+                Label("新建冒险", systemImage: "plus.circle.fill")
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(AppTheme.primary)
+            .padding(.horizontal, 32)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding()
+        .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 1) }
     }
 
     private var readingContent: some View {
@@ -143,20 +160,26 @@ struct StoryReadingView: View {
                         }
                     }
                     if !hasMoreTasks && !paragraphs.isEmpty {
-                        VStack(spacing: 8) {
+                        VStack(spacing: 12) {
                             Text("—— 本章终 ——")
                                 .font(.subheadline)
                                 .foregroundStyle(AppTheme.mutedText)
                             Text(store.state.taskSuccessCount >= store.state.taskFailureCount ? "恭喜通关！主角一路高歌，新的冒险即将开启..." : "局势不利，但故事尚未终章。重整旗鼓，再来一战！")
                                 .font(.caption)
                                 .foregroundStyle(AppTheme.secondaryText)
+                            if let goalId = store.activeGoalId, store.isGoalComplete(goalId: goalId), let entry = store.activeEntry, let reward = entry.finalReward {
+                                finalRewardCard(goalId: goalId, reward: reward)
+                            }
                         }
                         .frame(maxWidth: .infinity)
                         .padding()
                     }
                 }
                 .padding()
+                .padding(.bottom, 24)
             }
+            .scrollIndicators(.visible)
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 32) }
             .onChange(of: scrollTargetChapter) { _, new in
                 if let ch = new {
                     withAnimation(.easeInOut(duration: 0.3)) {
@@ -482,6 +505,7 @@ struct StoryReadingView: View {
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
     }
 
+    /// 根据胜负与题材生成过渡语，不硬编码具体人名，保持与 AI 生成故事一致
     private var plotContextLabel: String {
         let genre = story?.genre ?? .urbanRomance
         if currentIdx == 0 { return "此时，" }
@@ -489,8 +513,8 @@ struct StoryReadingView: View {
         let f = store.state.taskFailureCount
         switch genre {
         case .urbanRomance:
-            if s > f { return "上一战你赢了，林绿茶脸色铁青。此刻，" }
-            if f > s { return "上一战失利，林绿茶更嚣张了。此刻，" }
+            if s > f { return "上一战你赢了，对手脸色难看。此刻，" }
+            if f > s { return "上一战失利，对方更嚣张了。此刻，" }
         case .wuxia:
             if s > f { return "上一役你技高一筹，敌手折服。此刻，" }
             if f > s { return "上一役落败，师门对你失望。此刻，" }
@@ -531,6 +555,44 @@ struct StoryReadingView: View {
         .background(AppTheme.cardBackground)
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(AppTheme.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    /// 大目标达成后的最终奖励卡片：展示奖励描述与「已领取」/「我领取了」按钮
+    private func finalRewardCard(goalId: String, reward: GoalReward) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "gift.fill")
+                    .foregroundStyle(AppTheme.primary)
+                Text("达成目标 · 你的奖励")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(AppTheme.primaryText)
+            }
+            Text(reward.description)
+                .font(.body)
+                .foregroundStyle(AppTheme.secondaryText)
+            if reward.isClaimed {
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.caption)
+                    Text("已领取")
+                        .font(.caption)
+                }
+                .foregroundStyle(AppTheme.mutedText)
+            } else {
+                Button {
+                    store.claimFinalReward(goalId: goalId)
+                } label: {
+                    Label("我领取了", systemImage: "checkmark.circle")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(AppTheme.primary)
+            }
+        }
+        .padding()
+        .background(AppTheme.secondaryBackground)
+        .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
     }
 }
 

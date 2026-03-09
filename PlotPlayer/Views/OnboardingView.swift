@@ -46,7 +46,6 @@ struct OnboardingView: View {
     private var progressBar: some View {
         HStack(spacing: 6) {
             ForEach(0..<OnboardingStep.allCases.count, id: \.self) { i in
-                let step = OnboardingStep(rawValue: i)!
                 RoundedRectangle(cornerRadius: 2)
                     .fill(currentStep.rawValue >= i ? Color.black : Color.black.opacity(0.25))
                     .frame(height: 4)
@@ -64,8 +63,6 @@ struct OnboardingView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 88, height: 88)
-                    .grayscale(1)
-                    .contrast(1.8)
                 Text("欢迎加入专注羊")
                     .font(.title.bold())
                     .foregroundStyle(.black)
@@ -94,8 +91,6 @@ struct OnboardingView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 72, height: 72)
-                    .grayscale(1)
-                    .contrast(1.8)
                 VStack(spacing: 12) {
                     Text("你是否经常感到")
                         .font(.title2)
@@ -127,8 +122,6 @@ struct OnboardingView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 32, height: 32)
-                        .grayscale(1)
-                        .contrast(1.8)
                 }
                 Text("选择专注场景将有助于跟踪数据，专注完成即可解锁故事剧情")
                     .font(.subheadline)
@@ -139,7 +132,7 @@ struct OnboardingView: View {
             .padding(.bottom, 24)
 
             ScrollView {
-                FlowLayout(spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: 12)], spacing: 12) {
                     scenarioPill("学习", icon: "brain.head.profile")
                     scenarioPill("写作", icon: "pencil")
                     scenarioPill("阅读", icon: "book.fill")
@@ -184,8 +177,6 @@ struct OnboardingView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 88, height: 88)
-                    .grayscale(1)
-                    .contrast(1.8)
                 Text("专注羊陪你")
                     .font(.title.bold())
                     .foregroundStyle(.black)

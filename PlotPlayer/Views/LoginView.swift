@@ -127,6 +127,12 @@ struct LoginView: View {
         }
     }
 
+    private var canSignIn: Bool {
+        AuthManager.isValidEmail(email.trimmingCharacters(in: .whitespaces))
+            && AuthManager.isValidPassword(password)
+            && !isLoading
+    }
+
     private var actionButtons: some View {
         VStack(spacing: 16) {
             Button {
@@ -140,7 +146,9 @@ struct LoginView: View {
             }
             .background(AppTheme.primary)
             .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
-            .disabled(!AuthManager.isValidEmail(email.trimmingCharacters(in: .whitespaces)) || !AuthManager.isValidPassword(password) || isLoading)
+            .opacity(canSignIn ? 1 : 0.5)
+            .animation(.easeInOut(duration: 0.2), value: canSignIn)
+            .disabled(!canSignIn)
 
             Button {
                 showSignUp = true

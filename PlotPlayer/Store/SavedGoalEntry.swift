@@ -14,18 +14,21 @@ struct SavedGoalEntry: Codable, Identifiable {
     var createdAt: Date
     var isPinned: Bool
     var openingImageData: Data?
+    /// 大目标完成后的最终奖励（用户设定，完成后可标记已领取）
+    var finalReward: GoalReward?
 
-    init(id: String, goalTitle: String, state: StoryState, createdAt: Date = Date(), isPinned: Bool = false, openingImageData: Data? = nil) {
+    init(id: String, goalTitle: String, state: StoryState, createdAt: Date = Date(), isPinned: Bool = false, openingImageData: Data? = nil, finalReward: GoalReward? = nil) {
         self.id = id
         self.goalTitle = goalTitle
         self.state = state
         self.createdAt = createdAt
         self.isPinned = isPinned
         self.openingImageData = openingImageData
+        self.finalReward = finalReward
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, goalTitle, state, createdAt, isPinned, openingImageData
+        case id, goalTitle, state, createdAt, isPinned, openingImageData, finalReward
     }
 
     init(from decoder: Decoder) throws {
@@ -36,6 +39,7 @@ struct SavedGoalEntry: Codable, Identifiable {
         createdAt = try c.decode(Date.self, forKey: .createdAt)
         isPinned = try c.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         openingImageData = try c.decodeIfPresent(Data.self, forKey: .openingImageData)
+        finalReward = try c.decodeIfPresent(GoalReward.self, forKey: .finalReward)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -46,5 +50,6 @@ struct SavedGoalEntry: Codable, Identifiable {
         try c.encode(createdAt, forKey: .createdAt)
         try c.encode(isPinned, forKey: .isPinned)
         try c.encodeIfPresent(openingImageData, forKey: .openingImageData)
+        try c.encodeIfPresent(finalReward, forKey: .finalReward)
     }
 }

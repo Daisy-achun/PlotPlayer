@@ -21,6 +21,14 @@ enum LLMService {
         return !key.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    /// 带超时的 URLSession 配置（60秒超时）
+    private static var urlSession: URLSession {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = 60  // 请求超时60秒
+        config.timeoutIntervalForResource = 120  // 资源超时120秒
+        return URLSession(configuration: config)
+    }
+
     /// 智谱 API 使用 OpenAI 兼容的 response 格式
     struct ChatResponse: Decodable {
         let choices: [Choice]?
@@ -62,8 +70,9 @@ enum LLMService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        request.timeoutInterval = 60  // 单个请求60秒超时
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await urlSession.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw LLMError.httpError(statusCode: -1)
         }

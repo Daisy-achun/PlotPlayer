@@ -186,18 +186,6 @@ enum ThreeAgentOrchestrator {
             defaultRewards = "**奖励**：专注时间+25分钟，学识声望+10"
         }
 
-        let boldExamples: String
-        switch genre {
-        case .urbanRomance:
-            boldExamples = "**那个男人的目光冷冽如冰**、**所有人的嘲笑声像刀子一样**、**今夜就是翻身的机会**、**总裁办公室的空气凝固了**"
-        case .wuxia:
-            boldExamples = "**师父今日格外严厉**、**这一刻的羞耻将永远铭刻在心**、**仇敌的身影突然出现**、**练功房里死一般的寂静**"
-        case .magicAcademy:
-            boldExamples = "**教授震惊的眼神说明了一切**、**黑暗即将吞噬整个学院**、**魔力在体内疯狂涌动**、**预言的阴影笼罩着每个人**"
-        case .historical:
-            boldExamples = "**那位长者的失望眼神刺痛了你的心**、**时代的洪流正无情地碾压着每一个人**、**考场内的气氛压抑得让人窒息**、**金榜题名的梦想破灭了**"
-        }
-
         return """
         你是「专注羊」的故事大师。用户完成专注任务后，根据结果续写一段**极度沉浸式、张力十足**的剧情。
 

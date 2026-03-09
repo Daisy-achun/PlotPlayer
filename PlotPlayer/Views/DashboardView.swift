@@ -21,6 +21,7 @@ struct DashboardView: View {
     @Environment(\.userProfileStore) private var userProfileStore
     @State private var createPath = NavigationPath()
     @State private var focusTaskId: FocusNav?
+    @State private var showTaskHistory = false
     private struct FocusNav: Identifiable, Hashable { let id: String }
 
     /// 当前登录用户昵称（注册时填写或编辑资料修改）
@@ -87,6 +88,7 @@ struct DashboardView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(AppTheme.background)
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 24) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -108,7 +110,7 @@ struct DashboardView: View {
                 case .experienceLife:
                     ExperienceLifeView(path: $createPath)
                 case .startReading:
-                    StoryReadingView()
+                    StoryReadingView(embedInNavigationStack: false)
                 }
             }
             .navigationDestination(item: $focusTaskId) { nav in
@@ -225,9 +227,9 @@ struct DashboardView: View {
             .tint(AppTheme.primary)
         }
         .padding()
-        .background(AppTheme.cardBackground)
-        .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
-        .overlay(Rectangle().fill(AppTheme.primary).frame(width: 3).clipShape(RoundedRectangle(cornerRadius: AppTheme.radius)), alignment: .leading)
+        .background(AppTheme.secondaryBackground)
+        .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.borderStrong, lineWidth: 1.5))
+        .overlay(Rectangle().fill(AppTheme.primary).frame(width: 4).clipShape(RoundedRectangle(cornerRadius: AppTheme.radius)), alignment: .leading)
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
     }
 
@@ -301,7 +303,7 @@ struct DashboardView: View {
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
     }
 
-    private var focusQualityData: [FocusQualityPoint] { mockFocusQualityData() }
+    private var focusQualityData: [FocusQualityPoint] { userProfileStore.focusQualityData }
 
     /// 周专注分钟数柱状图（近 7 天）
     private var weeklyFocusChartCard: some View {
@@ -323,20 +325,34 @@ struct DashboardView: View {
 
     /// 任务与学习行为统计
     private var taskStatsCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("学习行为统计")
-                .font(.headline)
-                .foregroundStyle(AppTheme.primaryText)
-            HStack(spacing: 16) {
-                statItem(title: "任务完成", value: "\(userProfileStore.tasksCompletedTodayCount)", unit: "个")
-                statItem(title: "累计专注", value: "\(userProfileStore.experience)", unit: "EXP")
-                statItem(title: "连续天数", value: "\(userProfileStore.streakDays)", unit: "天")
+        Button {
+            showTaskHistory = true
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("学习行为统计")
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.primaryText)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.mutedText)
+                }
+                HStack(spacing: 16) {
+                    statItem(title: "任务完成", value: "\(userProfileStore.totalTasksCompletedCount)", unit: "个")
+                    statItem(title: "累计专注", value: "\(userProfileStore.experience)", unit: "EXP")
+                    statItem(title: "连续天数", value: "\(userProfileStore.streakDays)", unit: "天")
+                }
             }
+            .padding()
+            .background(AppTheme.cardBackground)
+            .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
         }
-        .padding()
-        .background(AppTheme.cardBackground)
-        .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+        .buttonStyle(.plain)
+        .sheet(isPresented: $showTaskHistory) {
+            TaskHistoryView()
+        }
     }
 
     private func statItem(title: String, value: String, unit: String) -> some View {

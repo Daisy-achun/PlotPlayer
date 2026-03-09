@@ -92,8 +92,6 @@ struct FocusView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 64, height: 64)
-                            .grayscale(1)
-                            .contrast(1.8)
                         Text("专注完成即可解锁剧情")
                             .font(.headline)
                             .foregroundStyle(AppTheme.primaryText)
@@ -226,7 +224,8 @@ struct FocusView: View {
     private func startGraceCountdown() {
         _Concurrency.Task { @MainActor in
             while graceSecondsRemaining > 0 {
-                try? await _Concurrency.Task.sleep(nanoseconds: 1_000_000_000)
+                try? await _Concurrency.Task.sleep(nanoseconds: 1_000_000_000) // 1秒
+                if _Concurrency.Task.isCancelled { return }
                 graceSecondsRemaining = max(0, graceSecondsRemaining - 1)
             }
         }
@@ -236,7 +235,12 @@ struct FocusView: View {
     private func resultView(success: Bool) -> some View {
         let t = focusTask!
         let templateNarrative = success ? t.storyContext.successNarrative : t.storyContext.failureNarrative
-        let templateRewards = StoryGeneratorService.defaultFocusRewards(success: success, estimatedMinutes: t.estimatedMinutes, genre: store.state.story?.genre ?? .urbanRomance)
+        let templateRewards = StoryGeneratorService.defaultFocusRewards(
+            success: success,
+            estimatedMinutes: t.estimatedMinutes,
+            actualMinutes: lastActualMinutes,
+            genre: store.state.story?.genre ?? .urbanRomance
+        )
         let narrative = agentNarrative ?? templateNarrative
         let rewards = agentRewards ?? templateRewards
         let displaySummary = agentNarrativeSummary ?? narrativeSummary(narrative, maxChars: 100)
@@ -250,8 +254,6 @@ struct FocusView: View {
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 100, height: 100)
-                                .grayscale(1)
-                                .contrast(1.8)
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.system(size: 28))
                                 .foregroundStyle(AppTheme.success)
@@ -270,8 +272,6 @@ struct FocusView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 80, height: 80)
-                            .grayscale(1)
-                            .contrast(1.8)
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 48))
                             .foregroundStyle(AppTheme.danger)
@@ -332,6 +332,7 @@ struct FocusView: View {
                 } else {
                     HStack(spacing: 12) {
                         Button {
+                            store.processFocusReturn(taskId: taskId, outcome: success, narrative: narrative, focusRewards: rewards)
                             onComplete?()
                             dismiss()
                         } label: {
@@ -340,10 +341,11 @@ struct FocusView: View {
                         .buttonStyle(.borderedProminent)
                         .tint(AppTheme.primary)
                         Button {
+                            store.processFocusReturn(taskId: taskId, outcome: success, narrative: narrative, focusRewards: rewards)
                             onComplete?()
                             dismiss()
                         } label: {
-                            Text("查看任务")
+                            Text("去读故事")
                         }
                         .buttonStyle(.bordered)
                         .tint(AppTheme.primary)
@@ -364,19 +366,76 @@ struct FocusView: View {
         isGeneratingContinuation = true
         defer { isGeneratingContinuation = false }
 
+        #if DEBUG
+        print("[FocusView] 开始生成续写内容...")
+        print("[FocusView] 任务: \(t.title), 结果: \(success ? "成功" : "失败")")
+        #endif
+
+        // 获取当前任务的章节信息
+        let currentChapterTitle: String
+        let currentChapterIndex: Int
+        let currentTaskIndexInChapter: Int
+        let isLastTaskInChapter: Bool
+        let nextChapterTitle: String?
+
+        if let gen = store.state.generated,
+           let currentTaskIndex = store.state.tasks.firstIndex(where: { $0.id == t.id }),
+           currentTaskIndex < gen.milestones.count {
+            let currentMilestone = gen.milestones[currentTaskIndex]
+            currentChapterTitle = currentMilestone.chapterTitle
+            currentChapterIndex = currentTaskIndex
+
+            // 按章节标题分组，计算当前任务在本章中的索引（不假设每章固定任务数）
+            let sameChapterMilestones = gen.milestones.enumerated().filter { $0.element.chapterTitle == currentMilestone.chapterTitle }
+            let indexInSameChapter = sameChapterMilestones.firstIndex(where: { $0.offset == currentTaskIndex }) ?? 0
+            currentTaskIndexInChapter = indexInSameChapter
+            let tasksInThisChapter = sameChapterMilestones.count
+            isLastTaskInChapter = (indexInSameChapter == tasksInThisChapter - 1) || currentTaskIndex == gen.milestones.count - 1
+
+            // 获取下一章的标题
+            if currentTaskIndex + 1 < gen.milestones.count {
+                let nextMilestone = gen.milestones[currentTaskIndex + 1]
+                nextChapterTitle = nextMilestone.chapterTitle != currentMilestone.chapterTitle ? nextMilestone.chapterTitle : nil
+            } else {
+                nextChapterTitle = nil
+            }
+        } else {
+            currentChapterTitle = "第一章"
+            currentChapterIndex = 0
+            currentTaskIndexInChapter = 0
+            isLastTaskInChapter = false
+            nextChapterTitle = nil
+        }
+
         let input = StoryContinuatorInput(
             task: t,
             success: success,
             actualMinutes: max(1, lastActualMinutes),
             previousParagraphs: store.state.readingParagraphs,
-            genre: store.state.story?.genre ?? .urbanRomance
+            genre: store.state.story?.genre ?? .urbanRomance,
+            tags: store.state.generated?.tags ?? [],
+            currentChapterTitle: currentChapterTitle,
+            currentChapterIndex: currentChapterIndex,
+            currentTaskIndexInChapter: currentTaskIndexInChapter,
+            isLastTaskInChapter: isLastTaskInChapter,
+            nextChapterTitle: nextChapterTitle
         )
+
+        let startTime = Date()
         if let output = await StoryContinuatorAgent.generate(input: input) {
+            let duration = Date().timeIntervalSince(startTime)
+            #if DEBUG
+            print("[FocusView] 续写生成完成，耗时: \(Int(duration))秒")
+            #endif
             await MainActor.run {
                 agentNarrative = output.narrative
                 agentNarrativeSummary = output.narrativeSummary
                 agentRewards = output.focusRewards
             }
+        } else {
+            #if DEBUG
+            print("[FocusView] 续写生成失败，将使用本地模板")
+            #endif
         }
     }
 
@@ -427,7 +486,7 @@ struct FocusView: View {
             for i in 1...fullText.count {
                 if _Concurrency.Task.isCancelled { return }
                 typewriterLength = i
-                try? await _Concurrency.Task.sleep(nanoseconds: 30_000_000) // ~30ms per char
+                try? await _Concurrency.Task.sleep(nanoseconds: 20_000_000) // 0.02秒，快速打字效果
             }
         }
     }
@@ -442,7 +501,7 @@ struct FocusView: View {
         countdownTask?.cancel()
         countdownTask = _Concurrency.Task { @MainActor in
             while secondsRemaining > 0 {
-                try? await _Concurrency.Task.sleep(nanoseconds: 1_000_000_000)
+                try? await _Concurrency.Task.sleep(nanoseconds: 1_000_000_000) // 1秒
                 if _Concurrency.Task.isCancelled { return }
                 secondsRemaining -= 1
             }
