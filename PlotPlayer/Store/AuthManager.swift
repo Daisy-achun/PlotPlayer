@@ -15,10 +15,16 @@ import SwiftUI
 final class AuthManager {
     private static let registeredKey = "auth_email_to_userid"
     private static let recentAccountsKey = "auth_recent_account_emails"
+    private static let anonymousUidKey = "auth_anonymous_uid"
 
     var isLoggedIn: Bool = false
     var currentUserId: String?
     var currentEmail: String?
+
+    /// 是否为匿名用户（首版不发登录/注册时使用）
+    var isAnonymous: Bool {
+        currentEmail == nil && (currentUserId?.isEmpty == false)
+    }
 
     /// 近期登录过的账号邮箱（最多 5 个，用于切换账号时快速填充）
     var recentAccountEmails: [String] {
@@ -32,10 +38,28 @@ final class AuthManager {
     }
 
     init() {
-        isLoggedIn = UserDefaults.standard.bool(forKey: "auth_local_logged_in")
-        currentUserId = UserDefaults.standard.string(forKey: "auth_local_user_id")
-        currentEmail = UserDefaults.standard.string(forKey: "auth_local_email")
-        migrateLegacyRegisteredUser()
+        let savedLoggedIn = UserDefaults.standard.bool(forKey: "auth_local_logged_in")
+        if savedLoggedIn {
+            isLoggedIn = true
+            currentUserId = UserDefaults.standard.string(forKey: "auth_local_user_id")
+            currentEmail = UserDefaults.standard.string(forKey: "auth_local_email")
+            migrateLegacyRegisteredUser()
+        } else {
+            // 首版：无登录/注册，直接以匿名身份进入主应用，数据仅存本地
+            let uid: String
+            if let existing = UserDefaults.standard.string(forKey: Self.anonymousUidKey), !existing.isEmpty {
+                uid = existing
+            } else {
+                uid = UUID().uuidString
+                UserDefaults.standard.set(uid, forKey: Self.anonymousUidKey)
+            }
+            isLoggedIn = true
+            currentUserId = uid
+            currentEmail = nil
+            UserDefaults.standard.set(true, forKey: "auth_local_logged_in")
+            UserDefaults.standard.set(uid, forKey: "auth_local_user_id")
+            UserDefaults.standard.removeObject(forKey: "auth_local_email")
+        }
     }
 
     /// 兼容旧版本：若曾登录过但未在注册表中，将其视为已注册

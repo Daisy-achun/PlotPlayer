@@ -133,8 +133,12 @@ struct WishlistStoreView: View {
                 .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
             } else {
-                let columns = [GridItem(.adaptive(minimum: 150), spacing: 16)]
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+                let spacing: CGFloat = 16
+                let columns = [
+                    GridItem(.flexible(), spacing: spacing),
+                    GridItem(.flexible(), spacing: spacing)
+                ]
+                LazyVGrid(columns: columns, alignment: .leading, spacing: spacing) {
                     ForEach(wishlistStore.items) { item in
                         storeItemCard(item: item)
                     }
@@ -143,7 +147,7 @@ struct WishlistStoreView: View {
         }
     }
 
-    /// 单个商品卡片
+    /// 单个商品卡片（固定比例图片区 + 底部文字区，保证不同图片尺寸下文字都完整显示）
     private func storeItemCard(item: WishlistItem) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .topTrailing) {
@@ -155,26 +159,31 @@ struct WishlistStoreView: View {
                         Image(uiImage: uiImage)
                             .resizable()
                             .scaledToFill()
+                            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                            .clipped()
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                             .overlay(
                                 LinearGradient(
-                                    colors: [Color.black.opacity(0.0), Color.black.opacity(0.7)],
+                                    colors: [Color.clear, Color.black.opacity(0.85)],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                             )
                             .overlay(
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: 4) {
                                     Text(item.name)
                                         .font(.subheadline.bold())
                                         .foregroundColor(.white)
-                                        .lineLimit(1)
+                                        .lineLimit(2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .multilineTextAlignment(.leading)
                                     Text("\(item.price) 专注币")
-                                        .font(.caption2)
-                                        .foregroundColor(.white.opacity(0.9))
+                                        .font(.caption)
+                                        .foregroundColor(.white.opacity(0.95))
                                 }
-                                .padding(8),
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(12),
                                 alignment: .bottomLeading
                             )
                     } else {
@@ -186,10 +195,15 @@ struct WishlistStoreView: View {
                                 .font(.subheadline.bold())
                                 .foregroundStyle(AppTheme.primaryText)
                                 .lineLimit(2)
+                                .multilineTextAlignment(.center)
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
-                .frame(height: 70)
+                .aspectRatio(4/5, contentMode: .fit)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+
                 Button {
                     wishlistStore.removeItem(id: item.id)
                 } label: {

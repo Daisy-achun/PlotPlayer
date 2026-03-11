@@ -669,7 +669,8 @@ enum NarrativeWeaverAgent {
             narrative: narrative.trimmingCharacters(in: .whitespacesAndNewlines),
             narrativeSummary: narrativeSummary?.isEmpty == false ? narrativeSummary : nil,
             focusRewards: focusRewards.trimmingCharacters(in: .whitespacesAndNewlines),
-            nextChapterHook: nextChapterHook?.isEmpty == false ? nextChapterHook : nil
+            nextChapterHook: nextChapterHook?.isEmpty == false ? nextChapterHook : nil,
+            isFallback: false
         )
     }
 }
@@ -837,7 +838,8 @@ enum QualityAssuranceAgent {
                         narrative: narrative,
                         narrativeSummary: summary,
                         focusRewards: rewards,
-                        nextChapterHook: hook
+                        nextChapterHook: hook,
+                        isFallback: false
                     )
                 }
             }

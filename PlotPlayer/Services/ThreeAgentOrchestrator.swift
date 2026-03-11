@@ -352,7 +352,8 @@ enum ThreeAgentOrchestrator {
             narrative: narrative,
             narrativeSummary: summary?.isEmpty == false ? summary : nil,
             focusRewards: rewards,
-            nextChapterHook: hook?.isEmpty == false ? hook : nil
+            nextChapterHook: hook?.isEmpty == false ? hook : nil,
+            isFallback: false
         )
     }
 }
@@ -732,7 +733,8 @@ struct NarrativeCreatorOutput {
             narrative: narrative,
             narrativeSummary: narrativeSummary,
             focusRewards: focusRewards,
-            nextChapterHook: nextChapterHook
+            nextChapterHook: nextChapterHook,
+            isFallback: false
         )
     }
 }
@@ -1515,7 +1517,8 @@ enum QualityGuardAgent {
                     narrative: improvedNarrative,
                     narrativeSummary: improvedSummary,
                     focusRewards: improvedRewards,
-                    nextChapterHook: improvedHook
+                    nextChapterHook: improvedHook,
+                    isFallback: false
                 )
             )
         }

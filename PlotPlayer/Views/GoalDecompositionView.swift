@@ -16,8 +16,19 @@ struct GoalDecompositionView: View {
     let onStartReading: () -> Void
 
     @State private var showFullStoryBackground = false
+    @State private var selectedMilestone: GeneratedMilestone?
 
     var body: some View {
+        ZStack(alignment: .leading) {
+            mainScrollContent
+            milestoneDetailOverlay
+            fullStoryOverlay
+        }
+        .navigationBarHidden(true)
+    }
+
+    /// 主体滚动内容
+    private var mainScrollContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 // 顶部导航栏
@@ -29,19 +40,236 @@ struct GoalDecompositionView: View {
                 // 故事进度区域
                 storyProgressSection
 
-                // 任务列表
+                // 任务列表（目录）
                 taskListSection
             }
             .padding()
         }
         .background(AppTheme.background)
-        .navigationBarHidden(true)
-        .sheet(isPresented: $showFullStoryBackground) {
-            FullStoryBackgroundSheet(
-                storyBackground: generatedStory.storyBackground,
-                protagonistIntro: generatedStory.protagonistIntro
-            )
+    }
+
+    /// 目录详情：从左侧滑入的卡片
+    @ViewBuilder
+    private var milestoneDetailOverlay: some View {
+        if let milestone = selectedMilestone {
+            GeometryReader { geo in
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text(milestone.chapterTitle)
+                                .font(.headline)
+                                .foregroundStyle(AppTheme.primaryText)
+                            Spacer()
+                            Button {
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                                    selectedMilestone = nil
+                                }
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.mutedText)
+                            }
+                        }
+
+                        if !milestone.title.isEmpty {
+                            Text(milestone.title)
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.secondaryText)
+                        }
+
+                        if let missionTitle = milestone.missionTitle, !missionTitle.isEmpty {
+                            Text("阶段任务：\(missionTitle)")
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.primary)
+                        }
+
+                        if let brief = milestone.missionBrief, !brief.isEmpty {
+                            Text(brief)
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        if let minutes = milestone.estimatedMinutes {
+                            Label("\(minutes) 分钟 · 推荐专注时长", systemImage: "clock")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.secondaryText)
+                        }
+
+                        if let difficulty = milestone.difficulty {
+                            HStack(spacing: 4) {
+                                ForEach(0..<3, id: \.self) { i in
+                                    Image(systemName: "star.fill")
+                                        .font(.caption2)
+                                        .foregroundStyle(i < difficulty ? AppTheme.primary : AppTheme.secondaryBackground)
+                                }
+                            }
+                        }
+
+                        Spacer()
+                    }
+                    .padding(20)
+                    .frame(width: geo.size.width * 0.78, height: geo.size.height)
+                    .background(AppTheme.cardBackground)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.radius)
+                            .stroke(AppTheme.border, lineWidth: 1)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+                    .shadow(color: .black.opacity(0.15), radius: 16, x: 0, y: 8)
+
+                    Spacer(minLength: 0)
+                }
+                .background(
+                    Color.black.opacity(0.25)
+                        .ignoresSafeArea()
+                        .onTapGesture {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                                selectedMilestone = nil
+                            }
+                        }
+                )
+            }
+            .transition(.move(edge: .leading).combined(with: .opacity))
+            .zIndex(1)
         }
+    }
+
+    /// 故事目录 / 完整背景：从左侧滑出的信息栏
+    private var fullStoryOverlay: some View {
+        Group {
+            if showFullStoryBackground {
+                GeometryReader { geo in
+                    fullStoryPanel(geo: geo)
+                }
+                .transition(.move(edge: .leading).combined(with: .opacity))
+                .zIndex(2)
+            }
+        }
+    }
+
+    /// 单独拆出的完整背景面板，降低类型推断复杂度
+    private func fullStoryPanel(geo: GeometryProxy) -> some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("故事目录")
+                            .font(.headline)
+                            .foregroundStyle(AppTheme.primaryText)
+                        Text(generatedStory.title)
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.secondaryText)
+                            .lineLimit(2)
+                    }
+                    Spacer()
+                    Button {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                            showFullStoryBackground = false
+                        }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.mutedText)
+                    }
+                }
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        // 章节目录
+                        if !generatedStory.milestones.isEmpty {
+                            Text("章节")
+                                .font(.caption.bold())
+                                .foregroundStyle(AppTheme.mutedText)
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(Self.uniqueChapters(from: generatedStory.milestones), id: \.title) { ch in
+                                    HStack(alignment: .top, spacing: 6) {
+                                        Circle()
+                                            .fill(AppTheme.primary.opacity(0.8))
+                                            .frame(width: 6, height: 6)
+                                            .padding(.top, 5)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(ch.title)
+                                                .font(.caption.bold())
+                                                .foregroundStyle(AppTheme.primaryText)
+                                            if !ch.phasesSummary.isEmpty {
+                                                Text(ch.phasesSummary)
+                                                    .font(.caption2)
+                                                    .foregroundStyle(AppTheme.secondaryText)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(.bottom, 8)
+                        }
+
+                        // 故事背景摘要
+                        if !generatedStory.storyBackground.isEmpty {
+                            Text("故事背景")
+                                .font(.caption.bold())
+                                .foregroundStyle(AppTheme.mutedText)
+                            Text(generatedStory.storyBackground)
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.secondaryText)
+                                .lineLimit(6)
+                        }
+
+                        // 主角介绍
+                        if !generatedStory.protagonistIntro.isEmpty {
+                            Divider().padding(.vertical, 4)
+                            Text("主角介绍")
+                                .font(.caption.bold())
+                                .foregroundStyle(AppTheme.mutedText)
+                            Text(generatedStory.protagonistIntro)
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.secondaryText)
+                                .lineLimit(5)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(20)
+            .frame(width: geo.size.width * 0.78, height: geo.size.height)
+            .background(AppTheme.cardBackground)
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.radius)
+                    .stroke(AppTheme.border, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+            .shadow(color: .black.opacity(0.18), radius: 20, x: 0, y: 10)
+
+            Spacer(minLength: 0)
+        }
+        .background(
+            Color.black.opacity(0.3)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                        showFullStoryBackground = false
+                    }
+                }
+        )
+    }
+
+    /// 辅助：按章节标题去重，生成「章节名 + 简要阶段说明」列表
+    private static func uniqueChapters(from milestones: [GeneratedMilestone]) -> [(title: String, phasesSummary: String)] {
+        var seen = Set<String>()
+        var result: [(String, String)] = []
+        for m in milestones {
+            let chapter = m.chapterTitle
+            guard !chapter.isEmpty else { continue }
+            if !seen.contains(chapter) {
+                seen.insert(chapter)
+                // 使用 milestone 的 title 作为该章节的小目标摘要
+                let summary = m.title
+                result.append((chapter, summary))
+            }
+        }
+        return result
     }
 
     private var header: some View {
@@ -152,6 +380,16 @@ struct GoalDecompositionView: View {
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
     }
 
+    private var uniqueChapterCount: Int {
+        var seen: [String] = []
+        for m in generatedStory.milestones {
+            if !m.chapterTitle.isEmpty, !seen.contains(m.chapterTitle) {
+                seen.append(m.chapterTitle)
+            }
+        }
+        return max(1, seen.count)
+    }
+
     private var storyProgressSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             // 当前章节
@@ -161,7 +399,7 @@ struct GoalDecompositionView: View {
                         .font(.headline)
                         .foregroundStyle(AppTheme.primaryText)
                     Spacer()
-                    Text("1/\(generatedStory.milestones.count)")
+                    Text("1/\(uniqueChapterCount)")
                         .font(.caption)
                         .foregroundStyle(AppTheme.secondaryText)
                 }
@@ -207,6 +445,11 @@ struct GoalDecompositionView: View {
                     index: index,
                     isCurrent: index == 0
                 )
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                        selectedMilestone = milestone
+                    }
+                }
             }
         }
     }
@@ -254,7 +497,8 @@ struct TaskCard: View {
         VStack(alignment: .leading, spacing: 12) {
             // 任务标题和状态
             HStack {
-                Text(milestone.title)
+                // 以章节名称作为主标题展示
+                Text(milestone.chapterTitle)
                     .font(.subheadline.bold())
                     .foregroundStyle(isCurrent ? AppTheme.primary : AppTheme.secondaryText)
 
@@ -279,10 +523,12 @@ struct TaskCard: View {
                 }
             }
 
-            // 章节标题
-            Text(milestone.chapterTitle)
-                .font(.caption)
-                .foregroundStyle(AppTheme.secondaryText)
+            // 章节对应的小目标说明（大目标拆解后的子目标）
+            if !milestone.title.isEmpty {
+                Text(milestone.title)
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.secondaryText)
+            }
 
             // 任务描述
             if let brief = milestone.missionBrief {

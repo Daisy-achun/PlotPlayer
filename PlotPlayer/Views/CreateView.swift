@@ -6,8 +6,9 @@
 //
 
 import SwiftUI
+import PhotosUI
 
-/// 目标拆解与体验人生共用的小说标签
+/// 目标拆解与体验人生共用的小说标签（纯剧情向）
 private let createPresetTags = [
     "校园爱情", "暖系小狗", "豪门霸总", "甜宠日常",
     "仙侠修仙", "古风穿越", "大女主", "逆袭打脸",
@@ -34,6 +35,9 @@ struct CreateView: View {
     @State private var goal = ""
     /// 完成此大目标后，用户给自己的最终奖励（可选）
     @State private var finalRewardDescription = ""
+    /// 最终奖励的激励图片（可选）
+    @State private var finalRewardImageData: Data?
+    @State private var finalRewardPickerItem: PhotosPickerItem?
     @State private var selectedTags: Set<String> = []
     @State private var customTagInput = ""
     @State private var customTags: [String] = []
@@ -54,7 +58,10 @@ struct CreateView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
-                        header
+                        // 在标签选择和生成阶段不再重复显示“新建冒险 / 设定大目标”文案
+                        if step == .goal {
+                            header
+                        }
                         switch step {
                         case .goal: goalStep
                         case .tags: tagsStep
@@ -76,9 +83,7 @@ struct CreateView: View {
             Text("新建冒险")
                 .font(.title2.bold())
                 .foregroundStyle(AppTheme.primaryText)
-            Text("设定大目标，AI为你生成专属故事宇宙")
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.secondaryText)
+            // 根据需求，去掉副标题文案，仅保留标题
         }
     }
 
@@ -102,6 +107,40 @@ struct CreateView: View {
                 .lineLimit(1...3)
                 .textFieldStyle(.roundedBorder)
                 .padding(.vertical, 4)
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("奖励图片（可选）")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(AppTheme.primaryText)
+                    Text("给自己准备一张激励图片，会在任务中心提醒你坚持完成目标。")
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.mutedText)
+                }
+                Spacer(minLength: 0)
+                PhotosPicker(selection: $finalRewardPickerItem, matching: .images) {
+                    ZStack {
+                        if let data = finalRewardImageData, let ui = UIImage(data: data) {
+                            Image(uiImage: ui)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 56, height: 56)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                        } else {
+                            VStack(spacing: 4) {
+                                Image(systemName: "photo.badge.plus")
+                                    .font(.system(size: 20, weight: .semibold))
+                                Text("添加")
+                                    .font(.caption2)
+                            }
+                            .frame(width: 56, height: 56)
+                            .foregroundStyle(AppTheme.secondaryText)
+                            .background(AppTheme.secondaryBackground)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
             Text("热门目标：")
                 .font(.caption)
                 .foregroundStyle(AppTheme.mutedText)
@@ -136,6 +175,16 @@ struct CreateView: View {
         .background(AppTheme.cardBackground)
         .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+        .onChange(of: finalRewardPickerItem) { item in
+            guard let item else { return }
+            _Concurrency.Task {
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    await MainActor.run {
+                        finalRewardImageData = data
+                    }
+                }
+            }
+        }
     }
 
     private var allTags: [String] {
@@ -557,6 +606,10 @@ struct CreateView: View {
                         store.setStageReward(goalId: goalId, milestoneId: m.id, description: rewardDesc)
                     }
                 }
+            }
+            // 保存最终奖励图片（若有）
+            if let goalId = store.activeGoalId, let imgData = finalRewardImageData {
+                store.setFinalRewardImage(goalId: goalId, data: imgData)
             }
             step = .opening
         }

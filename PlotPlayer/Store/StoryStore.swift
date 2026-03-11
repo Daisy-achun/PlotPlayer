@@ -135,8 +135,14 @@ final class StoryStore {
 
     func setGeneratedStory(_ generated: GeneratedStory, genre: StoryGenre, protagonistName: String = "你", isGoalDecomposition: Bool = true, finalReward: GoalReward? = nil) {
         let storyId = "story_\(Int(Date().timeIntervalSince1970 * 1000))"
-        // 将大目标拆解后的每个小节点（里程碑）视为一个章节
-        let totalChapters = max(1, generated.milestones.count)
+        // 按章节标题去重统计真实章节数（多个阶段归属于同一章节）
+        var chapterTitles: [String] = []
+        for m in generated.milestones {
+            if !m.chapterTitle.isEmpty, !chapterTitles.contains(m.chapterTitle) {
+                chapterTitles.append(m.chapterTitle)
+            }
+        }
+        let totalChapters = max(1, chapterTitles.count)
         let story = StoryUniverse(
             id: storyId,
             genre: genre,
@@ -248,11 +254,22 @@ final class StoryStore {
 
     func advanceTaskIndex() {
         let maxIdx = max(0, (state.milestones.count) - 1)
-        state.currentTaskIndex = min(state.currentTaskIndex + 1, maxIdx)
+        let nextIndex = min(state.currentTaskIndex + 1, maxIdx)
+        state.currentTaskIndex = nextIndex
         if var s = state.story {
-            // 修复：章节直接对应里程碑索引，而不是按 tasksPerChapter 计算
-            // 因为 AI 生成的里程碑数量不固定，每个里程碑可能对应一个章节
-            s.currentChapter = min(state.currentTaskIndex + 1, s.totalChapters)
+            if state.milestones.isEmpty {
+                s.currentChapter = 1
+            } else {
+                // 当前任务所在章节 = 从头到当前任务为止，不重复的章节标题数量
+                var seen: [String] = []
+                for i in 0...nextIndex {
+                    let title = state.milestones[i].chapterTitle
+                    if !title.isEmpty, !seen.contains(title) {
+                        seen.append(title)
+                    }
+                }
+                s.currentChapter = min(max(1, seen.count), s.totalChapters)
+            }
             state.story = s
         }
         save()
@@ -468,6 +485,50 @@ final class StoryStore {
         entry.finalReward = reward
         savedGoals[idx] = entry
         save()
+    }
+
+    // MARK: - 图片：最终奖励 & 阶段奖励
+
+    private func finalRewardImageKey(for goalId: String) -> String {
+        "goal_final_reward_image_\(goalId)"
+    }
+
+    private func stageRewardImageKey(for goalId: String, milestoneId: String) -> String {
+        "goal_\(goalId)_stage_reward_image_\(milestoneId)"
+    }
+
+    /// 为某个大目标的最终奖励设置/清除激励图片
+    func setFinalRewardImage(goalId: String, data: Data?) {
+        let key = finalRewardImageKey(for: goalId)
+        let defaults = UserDefaults.standard
+        if let d = data {
+            defaults.set(d, forKey: key)
+        } else {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    /// 读取某个大目标最终奖励的图片（二进制）
+    func finalRewardImageData(goalId: String) -> Data? {
+        let key = finalRewardImageKey(for: goalId)
+        return UserDefaults.standard.data(forKey: key)
+    }
+
+    /// 为某个阶段奖励设置/清除图片（预留扩展，目前 UI 仅使用文字）
+    func setStageRewardImage(goalId: String, milestoneId: String, data: Data?) {
+        let key = stageRewardImageKey(for: goalId, milestoneId: milestoneId)
+        let defaults = UserDefaults.standard
+        if let d = data {
+            defaults.set(d, forKey: key)
+        } else {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    /// 读取阶段奖励图片（二进制）
+    func stageRewardImageData(goalId: String, milestoneId: String) -> Data? {
+        let key = stageRewardImageKey(for: goalId, milestoneId: milestoneId)
+        return UserDefaults.standard.data(forKey: key)
     }
 
     /// 设定某里程碑的阶段奖励（编辑时调用）

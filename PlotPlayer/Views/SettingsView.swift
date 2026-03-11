@@ -2,51 +2,39 @@
 //  SettingsView.swift
 //  PlotPlayer
 //
-//  设置页：从「我的」右上角设置图标进入
+//  专注羊 - 设置页：账号与通知
 //
 
 import SwiftUI
+import UserNotifications
 
 struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.authManager) private var authManager
     @Environment(\.storyStore) private var store
+
     @State private var showDeleteAccountAlert = false
+
+    // 通知相关偏好
+    @AppStorage("pp_notifications_enabled") private var notificationsEnabled: Bool = true
+    @AppStorage("pp_daily_summary_enabled") private var dailySummaryEnabled: Bool = false
+
+    @State private var notificationAuthStatus: UNAuthorizationStatus = .notDetermined
 
     var body: some View {
         List {
-            apiStatusSection
-            Section {
-                NavigationLink(destination: Text("通知设置")) {
-                    Label("通知设置", systemImage: "bell")
-                        .foregroundStyle(AppTheme.primaryText)
-                }
-                NavigationLink(destination: Text("关于")) {
-                    Label("关于", systemImage: "info.circle")
-                        .foregroundStyle(AppTheme.primaryText)
-                }
-            }
-            Section(
-                content: {
-                    Button(action: performSwitchAccount) {
-                        Label("切换账号", systemImage: "person.2")
-                            .foregroundStyle(AppTheme.primaryText)
-                    }
-                    Button(role: .destructive, action: performSignOut) {
-                        Label("退出登录", systemImage: "rectangle.portrait.and.arrow.right")
-                    }
-                    Button(role: .destructive) {
-                        showDeleteAccountAlert = true
-                    } label: {
-                        Label("删除账号", systemImage: "trash")
-                    }
-                },
-                footer: {
-                    Text("删除账号将清除本机全部数据（故事、专注记录等），且无法恢复。符合 App Store 账号管理要求。")
-                }
-            )
+            accountSection
+            notificationSection
+            deleteAccountSection
+            aboutSection
         }
+        .scrollContentBackground(.hidden)
+        .background(AppTheme.background)
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await loadNotificationStatus()
+        }
         .alert("删除账号", isPresented: $showDeleteAccountAlert) {
             Button("取消", role: .cancel) {}
             Button("删除", role: .destructive, action: performDeleteAccount)
@@ -55,64 +43,110 @@ struct SettingsView: View {
         }
     }
 
-    private var apiStatusSection: some View {
+    // MARK: - 账号与隐私
+    private var accountSection: some View {
+        Section(header: Text("账号与隐私")) {
+            NavigationLink {
+                Text("隐私政策将在这里展示。")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.secondaryText)
+                    .padding()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(AppTheme.cardBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+            } label: {
+                HStack {
+                    Text("隐私政策")
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.mutedText)
+                }
+            }
+        }
+    }
+
+    // MARK: - 通知设置
+    private var notificationSection: some View {
+        Section(header: Text("通知")) {
+            Toggle(isOn: Binding(get: {
+                notificationsEnabled && notificationAuthStatus == .authorized
+            }, set: { newValue in
+                if newValue {
+                    requestNotificationPermissionIfNeeded()
+                } else {
+                    notificationsEnabled = false
+                }
+            })) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("任务提醒")
+                    Text("为专注任务发送到点提醒。")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.mutedText)
+                }
+            }
+
+            Toggle(isOn: $dailySummaryEnabled) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("每日专注总结")
+                    Text("每天晚上收到一条今日专注情况总结。")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.mutedText)
+                }
+            }
+            .disabled(!notificationsEnabled || notificationAuthStatus != .authorized)
+            .opacity(!notificationsEnabled || notificationAuthStatus != .authorized ? 0.5 : 1.0)
+
+            if notificationAuthStatus == .denied {
+                Text("通知权限已关闭，请在系统「设置 > 通知 > 专注羊」中开启。")
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+                    .padding(.top, 4)
+            }
+        }
+    }
+
+    // MARK: - 删除账号
+    private var deleteAccountSection: some View {
         Section(
             content: {
-            HStack {
-                Image(systemName: LLMService.isConfigured ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                    .foregroundStyle(LLMService.isConfigured ? .green : .orange)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("智谱 GLM（故事/剧情）")
-                        .font(.subheadline.bold())
-                    Text(LLMService.isConfigured ? "已配置，可调用大模型" : "未配置，使用模板")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                Button(role: .destructive) {
+                    showDeleteAccountAlert = true
+                } label: {
+                    Text("删除账号")
                 }
-            }
-            HStack {
-                Image(systemName: ImageGeneratorService.isConfigured ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                    .foregroundStyle(ImageGeneratorService.isConfigured ? .green : .orange)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("配图（智谱 glm-image / 火山 Ark）")
-                        .font(.subheadline.bold())
-                    Text(ImageGeneratorService.isConfigured ? "已配置" : "未配置 GLM5APIKey 或 ArkImageAPIKey")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            HStack {
-                Image(systemName: SupabaseConfig.isConfigured ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                    .foregroundStyle(SupabaseConfig.isConfigured ? .green : .orange)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Supabase（数据云同步）")
-                        .font(.subheadline.bold())
-                    Text(SupabaseConfig.isConfigured ? "已配置，可同步故事与专注记录" : "未配置，数据仅存本地")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            if !SecretsLoader.isPlistLoaded {
-                Text("Secrets.plist 未加载，请在 Xcode 中确认已加入 Target")
-                    .font(.caption)
-                    .foregroundStyle(.red)
-            }
             },
-            header: { Text("API 状态") },
             footer: {
-                Text("在 Secrets.plist 中配置 API Key。Supabase 用于可选的数据云同步，不影响登录，详见 docs/SUPABASE_SETUP.md")
+                Text("删除账号将清除本机全部数据（故事、专注记录等），且无法恢复。符合 App Store 账号管理要求。")
             }
         )
     }
 
-    private func performSwitchAccount() {
-        _Concurrency.Task {
-            try? await authManager.signOut()
+    // MARK: - 关于
+    private var aboutSection: some View {
+        Section(header: Text("关于")) {
+            HStack {
+                Text("版本")
+                Spacer()
+                Text("1.0")
+                    .foregroundStyle(AppTheme.mutedText)
+            }
         }
     }
 
-    private func performSignOut() {
-        _Concurrency.Task {
-            try? await authManager.signOut()
+    // MARK: - Helpers
+    private func requestNotificationPermissionIfNeeded() {
+        TaskReminderService.requestAuthorization { granted in
+            notificationsEnabled = granted
+            _Concurrency.Task { await loadNotificationStatus() }
+        }
+    }
+
+    private func loadNotificationStatus() async {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        await MainActor.run {
+            notificationAuthStatus = settings.authorizationStatus
         }
     }
 
@@ -124,3 +158,4 @@ struct SettingsView: View {
         }
     }
 }
+

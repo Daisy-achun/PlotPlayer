@@ -5,6 +5,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct TasksView: View {
     @Environment(\.storyStore) private var store
@@ -86,16 +87,18 @@ struct TasksView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if store.savedGoals.isEmpty {
-                    emptyState
-                } else if let id = selectedGoalId {
-                    taskDetailView(goalId: id)
-                } else {
-                    storyList
+            ZStack {
+                Group {
+                    if store.savedGoals.isEmpty {
+                        emptyState
+                    } else if let id = selectedGoalId {
+                        taskDetailView(goalId: id)
+                    } else {
+                        storyList
+                    }
                 }
+                .background(AppTheme.background)
             }
-            .background(AppTheme.background)
             .navigationTitle(selectedGoalId == nil ? "任务中心" : "待办任务")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -319,14 +322,11 @@ struct TasksView: View {
             .padding(.bottom, 32)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 32) }
-        .sheet(isPresented: Binding(get: { editingStageRewardMilestoneId != nil }, set: { if !$0 { editingStageRewardMilestoneId = nil } })) {
-            if let mid = editingStageRewardMilestoneId {
-                stageRewardEditSheet(goalId: goalId, milestoneId: mid)
-            }
-        }
         .sheet(isPresented: Binding(get: { scheduleTaskId != nil }, set: { if !$0 { scheduleTaskId = nil } })) {
             if let tid = scheduleTaskId, let t = tasks.first(where: { $0.id == tid }) {
                 scheduleEditSheet(goalId: goalId, task: t)
+                    .presentationDetents([.fraction(0.32)])
+                    .presentationDragIndicator(.visible)
             }
         }
     }
@@ -385,77 +385,90 @@ struct TasksView: View {
     private func scheduleEditSheet(goalId: String, task: Task) -> some View {
         let df = DateFormatter()
         df.dateFormat = "yyyy-MM-dd"
-        let tf = DateFormatter()
-        tf.dateFormat = "HH:mm"
-        return NavigationStack {
-            Form {
-                Section {
-                    DatePicker("建议日期", selection: $scheduleDate, displayedComponents: .date)
-                }
-                Section {
+        return VStack(spacing: 16) {
+            Capsule()
+                .fill(Color.secondary.opacity(0.4))
+                .frame(width: 40, height: 4)
+                .padding(.top, 8)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("建议日期与提醒")
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.primaryText)
+                Text("为任务安排一个合适的日期和提醒时间，帮助自己按节奏完成目标。")
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.mutedText)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal)
+
+            HStack(spacing: 12) {
+                Image(systemName: "calendar")
+                    .font(.title3)
+                    .foregroundStyle(AppTheme.primary)
+                DatePicker("", selection: $scheduleDate, displayedComponents: .date)
+                    .labelsHidden()
+            }
+            .padding(.horizontal)
+
+            HStack(spacing: 12) {
+                Image(systemName: "bell")
+                    .font(.title3)
+                    .foregroundStyle(AppTheme.primary)
+                VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text("提醒时间")
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.primaryText)
+                        Spacer()
                         TextField("09:00", text: $scheduleTime)
                             .keyboardType(.numbersAndPunctuation)
+                            .multilineTextAlignment(.trailing)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 80)
                     }
-                } header: {
-                    Text("到点提醒")
-                } footer: {
-                    Text("保存后将设置本地通知，在指定日期和时间提醒你。")
+                    Toggle(isOn: $scheduleReminderEnabled) {
+                        Text("在该时间发送本地提醒")
+                            .font(.caption2)
+                    }
+                    .toggleStyle(SwitchToggleStyle(tint: AppTheme.primary))
                 }
             }
-            .navigationTitle("建议日期与提醒")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { scheduleTaskId = nil }
+            .padding(.horizontal)
+
+            Spacer()
+
+            HStack(spacing: 12) {
+                Button {
+                    scheduleTaskId = nil
+                } label: {
+                    Text("取消")
+                        .frame(maxWidth: .infinity)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") {
-                        let dateStr = df.string(from: scheduleDate)
-                        let timeStr = scheduleTime.isEmpty ? nil : scheduleTime
-                        store.setTaskSchedule(goalId: goalId, taskId: task.id, date: dateStr, time: timeStr)
-                        if scheduleReminderEnabled {
-                            TaskReminderService.requestAuthorization { granted in
-                                if granted {
-                                    TaskReminderService.scheduleReminder(taskId: task.id, title: task.title, date: scheduleDate, time: timeStr)
-                                }
+                .buttonStyle(.bordered)
+
+                Button {
+                    let dateStr = df.string(from: scheduleDate)
+                    let timeStr = scheduleTime.trimmingCharacters(in: .whitespaces).isEmpty ? nil : scheduleTime
+                    store.setTaskSchedule(goalId: goalId, taskId: task.id, date: dateStr, time: timeStr)
+                    if scheduleReminderEnabled {
+                        TaskReminderService.requestAuthorization { granted in
+                            if granted {
+                                TaskReminderService.scheduleReminder(taskId: task.id, title: task.title, date: scheduleDate, time: timeStr)
                             }
                         }
-                        scheduleTaskId = nil
+                    } else {
+                        TaskReminderService.cancelReminder(taskId: task.id)
                     }
+                    scheduleTaskId = nil
+                } label: {
+                    Text("保存")
+                        .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(.borderedProminent)
+                .tint(AppTheme.primary)
             }
-        }
-    }
-
-    private func stageRewardEditSheet(goalId: String, milestoneId: String) -> some View {
-        let m = activeState.milestones.first(where: { $0.id == milestoneId })
-        return NavigationStack {
-            Form {
-                Section {
-                    TextField("例如：休息 15 分钟、吃一块巧克力", text: $stageRewardEditText, axis: .vertical)
-                        .lineLimit(2...4)
-                } header: {
-                    Text("阶段奖励")
-                } footer: {
-                    Text("完成该阶段后可以领取此奖励，激励自己持续前进。")
-                }
-            }
-            .navigationTitle(m?.chapterTitle ?? "阶段奖励")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { editingStageRewardMilestoneId = nil }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") {
-                        store.setStageReward(goalId: goalId, milestoneId: milestoneId, description: stageRewardEditText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : stageRewardEditText.trimmingCharacters(in: .whitespacesAndNewlines))
-                        editingStageRewardMilestoneId = nil
-                    }
-                }
-            }
-            .onAppear { stageRewardEditText = m?.stageReward?.description ?? "" }
+            .padding(.horizontal)
+            .padding(.bottom, 12)
         }
     }
 
@@ -470,7 +483,8 @@ struct TasksView: View {
     }
 
     private func stageRewardsSection(goalId: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        ZStack {
+            VStack(alignment: .leading, spacing: 0) {
             Text("阶段奖励（每章一个）")
                 .font(.subheadline.bold())
                 .foregroundStyle(AppTheme.primaryText)
@@ -524,15 +538,94 @@ struct TasksView: View {
             }
             .padding(.horizontal)
             .padding(.bottom, 12)
+            }
+            .background(AppTheme.cardBackground)
+            .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+
+            if let editingId = editingStageRewardMilestoneId,
+               let m = activeState.milestones.first(where: { $0.id == editingId }) {
+                Color.black.opacity(0.25)
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
+                            editingStageRewardMilestoneId = nil
+                        }
+                    }
+                VStack(spacing: 14) {
+                    Capsule()
+                        .fill(Color.secondary.opacity(0.35))
+                        .frame(width: 32, height: 4)
+                        .padding(.top, 6)
+                    HStack(spacing: 8) {
+                        Image(systemName: "gift.fill")
+                            .font(.title3)
+                            .foregroundStyle(.white)
+                            .padding(8)
+                            .background(LinearGradient(colors: [AppTheme.primary, AppTheme.primary.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("设置阶段奖励")
+                                .font(.headline)
+                                .foregroundStyle(AppTheme.primaryText)
+                            Text(m.chapterTitle.isEmpty ? "为这一阶段准备一个小奖励，完成后给自己一点仪式感。" : m.chapterTitle)
+                                .font(.caption2)
+                                .foregroundStyle(AppTheme.mutedText)
+                                .lineLimit(2)
+                        }
+                        Spacer()
+                    }
+                    .padding(.horizontal)
+                    TextField("例如：休息 15 分钟、吃一块巧克力", text: $stageRewardEditText, axis: .vertical)
+                        .lineLimit(2...4)
+                        .padding(10)
+                        .background(AppTheme.secondaryBackground)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .padding(.horizontal)
+
+                    HStack(spacing: 10) {
+                        Button {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
+                                editingStageRewardMilestoneId = nil
+                            }
+                        } label: {
+                            Text("取消")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+
+                        Button {
+                            let text = stageRewardEditText.trimmingCharacters(in: .whitespacesAndNewlines)
+                            store.setStageReward(goalId: goalId, milestoneId: m.id, description: text.isEmpty ? nil : text)
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
+                                editingStageRewardMilestoneId = nil
+                            }
+                        } label: {
+                            Text("保存")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(AppTheme.primary)
+                    }
+                    .padding(.horizontal)
+                    .padding(.bottom, 10)
+                }
+                .padding(.vertical, 14)
+                .background(AppTheme.cardBackground)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.radiusLg))
+                .shadow(color: .black.opacity(0.25), radius: 18, x: 0, y: 10)
+                .padding(.horizontal, 32)
+                .transition(.scale.combined(with: .opacity))
+                .onAppear {
+                    stageRewardEditText = m.stageReward?.description ?? ""
+                }
+            }
         }
-        .background(AppTheme.cardBackground)
-        .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
     }
 
     /// 任务详情页中的「最终奖励」摘要卡
     private func finalRewardSummaryCard(goalId: String, reward: GoalReward, isComplete: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "gift.fill")
                     .font(.caption)
@@ -540,6 +633,17 @@ struct TasksView: View {
                 Text("达成目标后的奖励")
                     .font(.subheadline.bold())
                     .foregroundStyle(AppTheme.primaryText)
+            }
+            if let data = store.finalRewardImageData(goalId: goalId), let ui = UIImage(data: data) {
+                Image(uiImage: ui)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(height: 120)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.radius)
+                            .stroke(AppTheme.border.opacity(0.6), lineWidth: 0.5)
+                    )
             }
             Text(reward.description)
                 .font(.caption)

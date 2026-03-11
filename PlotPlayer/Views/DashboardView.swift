@@ -22,13 +22,29 @@ struct DashboardView: View {
     @State private var createPath = NavigationPath()
     @State private var focusTaskId: FocusNav?
     @State private var showTaskHistory = false
+    @AppStorage("pp_hasSeenOnboarding") private var hasSeenOnboarding: Bool = false
     private struct FocusNav: Identifiable, Hashable { let id: String }
 
-    /// 当前登录用户昵称（注册时填写或编辑资料修改）
+    /// 当前登录用户昵称（注册/引导页填写或编辑资料修改）
     private var displayNickname: String {
         guard let uid = authManager.currentUserId else { return "用户" }
-        return UserDefaults.standard.string(forKey: "plot_nickname_\(uid)")
-            ?? authManager.currentEmail?.split(separator: "@").first.map(String.init)
+        let nicknameKey = "plot_nickname_\(uid)"
+
+        // 1. 优先使用已保存的账号昵称
+        if let saved = UserDefaults.standard.string(forKey: nicknameKey),
+           !saved.trimmingCharacters(in: .whitespaces).isEmpty {
+            return saved
+        }
+
+        // 2. 其次使用登录引导页填写的昵称，并顺便同步到账号昵称
+        if let onboardingName = UserDefaults.standard.string(forKey: "onboarding_nickname"),
+           !onboardingName.trimmingCharacters(in: .whitespaces).isEmpty {
+            UserDefaults.standard.set(onboardingName, forKey: nicknameKey)
+            return onboardingName
+        }
+
+        // 3. 最后回退到邮箱前缀或默认「用户」
+        return authManager.currentEmail?.split(separator: "@").first.map(String.init)
             ?? "用户"
     }
     private var tasks: [Task] { store.state.tasks }
@@ -59,6 +75,20 @@ struct DashboardView: View {
                     heroCard
                         .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
                         .listRowBackground(AppTheme.cardBackground)
+                        .listRowSeparator(.hidden)
+                }
+                if !hasSeenOnboarding {
+                    Section {
+                        onboardingCard
+                            .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+                }
+                Section {
+                    newAdventureCard
+                        .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
+                        .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }
                 Section {
@@ -107,17 +137,6 @@ struct DashboardView: View {
             .background(AppTheme.background)
             .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 24) }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        createPath.append(CreateNavStep.entry)
-                    } label: {
-                        Image(systemName: "plus.circle")
-                        Text("新建冒险")
-                    }
-                    .foregroundStyle(AppTheme.primary)
-                }
-            }
             .navigationDestination(for: CreateNavStep.self) { step in
                 switch step {
                 case .entry:
@@ -138,10 +157,10 @@ struct DashboardView: View {
         }
     }
 
-    /// 首页标题行：专注羊 + 日期（放在列表顶部，避免 toolbar 被截断为...）
+    /// 首页标题行：顶部标题 + 日期（放在列表顶部，避免 toolbar 被截断为...）
     private var pageTitleRow: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("专注羊")
+            Text("你的故事宇宙")
                 .font(.title.bold())
                 .foregroundStyle(AppTheme.primaryText)
             Text(dateLabel)
@@ -299,6 +318,93 @@ struct DashboardView: View {
         .background(AppTheme.cardBackground)
         .overlay(RoundedRectangle(cornerRadius: AppTheme.radius).stroke(AppTheme.border, lineWidth: 1))
         .overlay(Rectangle().fill(AppTheme.primary).frame(width: 3).clipShape(RoundedRectangle(cornerRadius: AppTheme.radius)), alignment: .leading)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+    }
+
+    /// 首页中的「新建冒险」大按钮卡片
+    private var newAdventureCard: some View {
+        Button {
+            createPath.append(CreateNavStep.entry)
+        } label: {
+            HStack(spacing: 16) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    AppTheme.primary.opacity(0.95),
+                                    AppTheme.primary.opacity(0.6)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 72, height: 72)
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 30, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("新建冒险")
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.primaryText)
+                    Text("设定一个大目标，让故事替你记录每一步成长。")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.secondaryText)
+                        .lineLimit(2)
+                    Text("点击开始 · AI 生成专属剧情")
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.mutedText)
+                }
+                Spacer()
+            }
+            .padding()
+            .background(AppTheme.cardBackground)
+            .overlay(
+                RoundedRectangle(cornerRadius: AppTheme.radius)
+                    .stroke(AppTheme.border, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
+            .shadow(color: .black.opacity(0.06), radius: 10, x: 0, y: 6)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// 首次使用时的简短引导卡片
+    private var onboardingCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("如何开始使用？")
+                .font(.headline)
+                .foregroundStyle(AppTheme.primaryText)
+            Text("1. 点击下方「新建冒险」，填写你的大目标。")
+                .font(.caption)
+                .foregroundStyle(AppTheme.secondaryText)
+            Text("2. 选择喜欢的故事标签，让 AI 帮你拆解目标。")
+                .font(.caption)
+                .foregroundStyle(AppTheme.secondaryText)
+            Text("3. 在任务中心按步骤专注，每次专注都会推进剧情、获得奖励。")
+                .font(.caption)
+                .foregroundStyle(AppTheme.secondaryText)
+            HStack {
+                Spacer()
+                Button {
+                    hasSeenOnboarding = true
+                } label: {
+                    Text("我知道了")
+                        .font(.caption)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.bordered)
+                .tint(AppTheme.primary)
+            }
+        }
+        .padding()
+        .background(AppTheme.cardBackground)
+        .overlay(
+            RoundedRectangle(cornerRadius: AppTheme.radius)
+                .stroke(AppTheme.border, lineWidth: 1)
+        )
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.radius))
     }
 

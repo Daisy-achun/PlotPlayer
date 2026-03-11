@@ -211,13 +211,27 @@ struct MyView: View {
     }
 
     private func loadProfileForCurrentUser() {
-        guard authManager.currentUserId != nil else {
-            profileNickname = defaultNickname
+        guard let uid = authManager.currentUserId else {
+            // 未登录时，优先展示引导页昵称，其次默认昵称
+            let onboardingName = UserDefaults.standard.string(forKey: "onboarding_nickname")?
+                .trimmingCharacters(in: .whitespaces)
+            profileNickname = (onboardingName?.isEmpty == false) ? onboardingName! : defaultNickname
             profileAvatar = ""
             profileAvatarImageData = nil
             return
         }
-        profileNickname = UserDefaults.standard.string(forKey: nicknameKey) ?? defaultNickname
+
+        // 已登录：如账号昵称未设置，则尝试用引导页昵称填充
+        let existingNickname = UserDefaults.standard.string(forKey: nicknameKey)
+        if (existingNickname == nil || existingNickname?.trimmingCharacters(in: .whitespaces).isEmpty == true),
+           let onboardingName = UserDefaults.standard.string(forKey: "onboarding_nickname")?
+                .trimmingCharacters(in: .whitespaces),
+           !onboardingName.isEmpty {
+            UserDefaults.standard.set(onboardingName, forKey: nicknameKey)
+            profileNickname = onboardingName
+        } else {
+            profileNickname = existingNickname ?? defaultNickname
+        }
         profileAvatar = UserDefaults.standard.string(forKey: avatarKey) ?? ""
         profileAvatarImageData = UserDefaults.standard.data(forKey: avatarImageKey)
     }
@@ -616,7 +630,7 @@ struct MyView: View {
                             }
                         }
                         if wishlistStore.items.count > 3 {
-                            Text("···")
+                            Text("······")
                                 .font(.caption)
                                 .foregroundStyle(AppTheme.mutedText)
                         }

@@ -29,6 +29,8 @@ struct StoryContinuatorOutput {
     let narrativeSummary: String?
     let focusRewards: String
     let nextChapterHook: String?
+    /// 是否使用了本地/降级模板（用于在 UI 上提示用户）
+    let isFallback: Bool
 }
 
 // MARK: - Agent
@@ -80,11 +82,10 @@ enum StoryContinuatorAgent {
         let userPrompt = buildUserPrompt(input: input)
 
         do {
-            let raw = try await LLMService.chat(
+            let raw = try await callStoryLLMProxy(
                 systemPrompt: systemPrompt,
                 userPrompt: userPrompt,
-                model: "glm-4",
-                maxTokens: 3000  // 增加到 3000，确保降级方案也能成功
+                maxTokens: 3000  // 与原逻辑保持一致
             )
             return parseResponse(raw)
         } catch {
@@ -94,6 +95,55 @@ enum StoryContinuatorAgent {
             // 如果降级方案也失败，返回一个最基本的输出
             return fallbackToBasicOutput(input: input)
         }
+    }
+
+    // MARK: - LLM 代理调用（Supabase Edge Function）
+
+    /// 计算 Supabase Edge Function 的 URL，例如：
+    /// Supabase URL: https://xxxx.supabase.co
+    /// Edge URL:     https://xxxx.functions.supabase.co/story-llm
+    private static func llmProxyURL() -> URL? {
+        guard let base = SupabaseConfig.url, let host = base.host else { return nil }
+        let parts = host.split(separator: ".")
+        guard let projectRef = parts.first else { return nil }
+        return URL(string: "https://\(projectRef).functions.supabase.co/story-llm")
+    }
+
+    /// 调用自建的 LLM 代理接口（由 Supabase Edge Functions 实现）
+    private static func callStoryLLMProxy(systemPrompt: String, userPrompt: String, maxTokens: Int) async throws -> String {
+        guard let url = llmProxyURL() else {
+            throw URLError(.badURL)
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+        let body: [String: Any] = [
+            "systemPrompt": systemPrompt,
+            "userPrompt": userPrompt,
+            "maxTokens": maxTokens
+        ]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            #if DEBUG
+            if let http = response as? HTTPURLResponse {
+                print("[StoryContinuatorAgent] LLM proxy failed, status: \(http.statusCode)")
+            } else {
+                print("[StoryContinuatorAgent] LLM proxy failed: 非 HTTP 响应")
+            }
+            #endif
+            throw URLError(.badServerResponse)
+        }
+
+        struct LLMProxyResponse: Decodable {
+            let content: String
+        }
+
+        let decoded = try JSONDecoder().decode(LLMProxyResponse.self, from: data)
+        return decoded.content
     }
 
     /// 当所有 LLM 方案都失败时的最后保底方案
@@ -138,7 +188,8 @@ enum StoryContinuatorAgent {
             narrative: baseNarrative,
             narrativeSummary: input.success ? "专注完成，小小的胜利给了你信心。" : "任务失败，但决心不减，下次会更好。",
             focusRewards: rewards,
-            nextChapterHook: nil
+            nextChapterHook: nil,
+            isFallback: true
         )
     }
 
@@ -579,7 +630,8 @@ enum StoryContinuatorAgent {
             narrative: normalizedNarrative,
             narrativeSummary: narrativeSummary?.isEmpty == false ? narrativeSummary : nil,
             focusRewards: focusRewards.trimmingCharacters(in: .whitespacesAndNewlines),
-            nextChapterHook: nextChapterHook?.isEmpty == false ? nextChapterHook : nil
+            nextChapterHook: nextChapterHook?.isEmpty == false ? nextChapterHook : nil,
+            isFallback: false
         )
     }
 

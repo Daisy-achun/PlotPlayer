@@ -33,6 +33,7 @@ struct FocusView: View {
     @State private var isGeneratingContinuation = false
     @State private var typewriterLength: Int = 0
     @State private var typewriterTask: _Concurrency.Task<Void, Never>?
+    @State private var usedFallbackNarrative = false
     private var willCallAgent: Bool { fromReading && LLMService.isConfigured }
     @State private var lastActualMinutes: Int = 0
     @State private var countdownTask: _Concurrency.Task<Void, Never>?
@@ -300,14 +301,14 @@ struct FocusView: View {
         let displaySummary = agentNarrativeSummary ?? narrativeSummary(narrative, maxChars: 100)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                // 小羊 IP 结算
+                // 小羊 IP 结算（专注成功/失败的视频）
                 if success {
                     VStack(spacing: 12) {
                         ZStack(alignment: .topTrailing) {
-                            Image("SheepSuccess")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 100, height: 100)
+                            // 专注成功：欢呼小羊视频，播放一次后停留在最后一帧
+                            LoopingVideoView(name: "sheep_happy", shouldLoop: false)
+                                .frame(height: 140)
+                                .clipShape(RoundedRectangle(cornerRadius: 18))
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.system(size: 28))
                                 .foregroundStyle(AppTheme.success)
@@ -332,16 +333,23 @@ struct FocusView: View {
                     }
                 } else {
                     HStack(spacing: 12) {
-                        Image("SheepFailed")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 80, height: 80)
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 48))
-                            .foregroundStyle(AppTheme.danger)
-                        Text("任务失败")
-                            .font(.title.bold())
-                            .foregroundStyle(AppTheme.danger)
+                        // 专注失败：悲伤小羊视频，播放一次后停留在最后一帧
+                        LoopingVideoView(name: "sheep_sad", shouldLoop: false)
+                            .frame(height: 120)
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 32))
+                                    .foregroundStyle(AppTheme.danger)
+                                Text("任务失败")
+                                    .font(.title3.bold())
+                                    .foregroundStyle(AppTheme.danger)
+                            }
+                            Text("没关系，我们下次一起再试一次。")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.mutedText)
+                        }
                     }
                     .offset(x: failureShake ? -6 : 0)
                     .onAppear {
@@ -362,6 +370,11 @@ struct FocusView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 20)
                 } else {
+                    if usedFallbackNarrative {
+                        Text("AI 续写暂时不可用，本次展示的是离线剧情模板。")
+                            .font(.caption2)
+                            .foregroundStyle(AppTheme.mutedText)
+                    }
                     Text(typewriterDisplayText(displaySummary))
                         .font(.subheadline)
                         .foregroundStyle(AppTheme.secondaryText)
@@ -522,6 +535,7 @@ struct FocusView: View {
                 agentNarrative = output.narrative
                 agentNarrativeSummary = output.narrativeSummary
                 agentRewards = output.focusRewards
+                usedFallbackNarrative = output.isFallback
             }
         } else {
             #if DEBUG
