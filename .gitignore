@@ -1,0 +1,19 @@
+# API keys and local secrets — never commit
+PlotPlayer/Secrets.plist
+**/Secrets.plist
+
+# Xcode
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
